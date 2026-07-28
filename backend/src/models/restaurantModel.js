@@ -1,0 +1,149 @@
+import { query } from '../config/initDb.js';
+
+// ============================================================
+// БАЗОВЫЕ ЗАПРОСЫ
+// ============================================================
+
+// Получить все рестораны
+async function getAllRestaurants() {
+    const result = await query(`
+        SELECT 
+            r.id, r.name, r.description, r.address, 
+            r.phone, r.cuisine_type, r.is_open, r.rating,
+            r.latitude, r.longitude, r.logo_url,
+            u.full_name AS owner_name
+        FROM restaurants r
+        JOIN users u ON r.owner_id = u.id
+        ORDER BY r.rating DESC, r.name
+        `);
+    return result.rows;
+}
+
+// Получить ресторан по ID 
+async function getAllRestaurantById(id) {
+    const result = await query(
+        `SELECT
+            r.*, u.full_name AS owner_name
+            FROM restaurants r
+            JOIN users u ON r.owner_id = u.id
+            WHERE r.id = $1`,
+        [id]
+    );
+    return result.rows[0];
+}
+
+// ============================================================
+// ПОИСК РЕСТОРАНОВ
+// ============================================================
+
+// Найти рестораны поблизости
+async function getNearbyRestaurants(lat, lng, radiusKm = 5) {
+    const result = await query(`
+        SELECT
+            id, name, address, phone, cuisine_type, is_open, rating,
+            latitude, longitude, logo_url,
+            (6371 * acos(
+                cos(radians($1)) * cos(radians(latitude)) * 
+                cos(radians(longitude) - radians($2)) + 
+                sin(radians($1)) * sin(radians(latitude))
+            )) AS distance_km
+             FROM restaurants
+             WHERE is_open = true
+             HAVING distance_km < $3
+             ORDER BY distance_km
+             LIMIT 20`,
+            [lat, lng, radiusKm]
+        );
+    return result.rows;
+}
+
+// Поиск ресторанов по названию или типу кухни
+async function searchRestaurants(searchQuery) {
+    const result = await query(
+      `SELECT 
+        id, name, address, phone, cuisine_type, is_open, rating,
+        latitude, longitude, logo_url
+       FROM restaurants
+       WHERE is_open = true
+         AND (name ILIKE $1 OR cuisine_type ILIKE $1)
+       ORDER BY rating DESC
+       LIMIT 20`,
+      [`%${searchQuery}%`]
+    );
+    return result.rows;
+}
+
+// ============================================================
+// УПРАВЛЕНИЕ РЕСТОРАНАМИ
+// ============================================================
+
+// Создать ресторан (только для владельца)
+async function createRestaurant(restaurantData) {
+    const{
+        owner_id, name, description, address, 
+        latitude, longitude, phone, cuisine_type, logo_url
+    } = restaurantData;
+
+    const result = await query(
+        `INSERT INTO restaurants (
+        owner_id, name, description, address, 
+        latitude, longitude, phone, cuisine_type, logo_url
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING *`,
+        [owner_id, name, description, address, 
+        latitude, longitude, phone, cuisine_type, logo_url]
+    );
+    return result.rows[0];
+}
+
+// Обновить ресторан
+async function updateRestaurant(id, restaurantData) {
+    const {name, description, address, phone, cuisine_type, is_open} = restaurantData;
+    const result = await query(
+        `UPDATE restaurants
+        SET name = $1, description = $2, address = $3,
+            phone = $4, cuisine_type = $5, is_open = $6,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $7
+        RETURNING *`,
+        [name, description, address, phone, cuisine_type, is_open, id]
+    );
+    return result.rows[0];
+}
+
+// Переключить статус открытости ресторана
+async function toggleRestaurantOpenStatus(id, isOpen) {
+    const result = await query(
+        `UPDATE restaurants
+        SET is_open = $1, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $2
+        RETURNING id, name, is_open`,
+        [isOpen, id]
+    );
+    return result.rows[0];
+}
+
+async function getRestaurantById(id) {
+    const result = await query(
+      `SELECT
+        r.*, u.full_name AS owner_name
+      FROM restaurants r
+      JOIN users u ON r.owner_id = u.id
+      WHERE r.id = $1`,
+      [id]
+    );
+    return result.rows[0];
+  }
+  
+// ============================================================
+// МОДУЛЬНЫЙ ЭКСПОРТ
+// ============================================================
+export default {
+    getAllRestaurants,
+    getRestaurantById,
+    getNearbyRestaurants,
+    searchRestaurants,
+    createRestaurant,
+    updateRestaurant,
+    toggleRestaurantOpenStatus
+  };
