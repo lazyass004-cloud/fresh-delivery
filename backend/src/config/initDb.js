@@ -202,6 +202,21 @@ async function initDatabase() {
         );
       `);
       console.log('Добавлен ресторан');
+      
+      await query(`
+        INSERT INTO restaurants (owner_id, name, description, address, latitude, longitude, phone, cuisine_type)
+        VALUES (
+          (SELECT id FROM users WHERE email = 'ivan@rest.ru'),
+          'WaSSabi',
+          'Топовые суши подсели вам на уши.',
+          'ул. Парковая, 12, Севастополь',
+          44.4558,
+          33.7173,
+          '+749512656588',
+          'sushi'
+        );
+      `);
+      console.log('Добавлен ресторан');
 
       // 8.4. Блюда
       await query(`

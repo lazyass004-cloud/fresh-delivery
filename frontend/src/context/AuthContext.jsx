@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useEffect } from "react";
-import api from '../api/api'
+import api from '../api/api';
+import { useCart } from './CartContext';
 
 const AuthContext = createContext();
 
@@ -43,10 +44,15 @@ export function AuthProvider({ children }){
         }
     };
 
-    const logout = () => {
+    const logout = (clearCart) => {
         setUser(null);
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+
+    if (clearCart){
+        clearCart();
+        localStorage.removeItem('cart');
+        }
     };
 
     return(
