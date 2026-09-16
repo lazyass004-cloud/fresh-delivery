@@ -44,10 +44,12 @@ function Restaurant() {
          <div className="menu-grid">
            {menu.map(item => (
              <div key={item.id} className="menu-item">
-               <h3>{item.name}</h3>
-               <p>{item.description}</p>
-               <p>{item.price} ₽</p>
-               <button onClick={() => addToCart({...item, restaurant_id: restaurant.id})}>В корзину</button>
+              <div className='menu-item-content'>
+                <h3>{item.name}</h3>
+                <p>{item.description}</p>
+                <p>{item.price} ₽</p>
+               </div>
+               <button className='add-to-cart-button' onClick={() => addToCart({...item, restaurant_id: restaurant.id})}>В корзину</button>
              </div>
            ))}
          </div>

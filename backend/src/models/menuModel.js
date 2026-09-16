@@ -25,7 +25,7 @@ async function getMenuItemById(id) {
         m.*, r.name AS restaurant_name
         FROM menu_items m
         JOIN restaurants r ON m.restaurant_id = r.id
-        WHERE m.id = &1`,
+        WHERE m.id = $1`,
         [id]
     );
     return result.rows[0];

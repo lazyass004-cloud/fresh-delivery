@@ -1,6 +1,5 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import api from '../api/api';
-import { useCart } from './CartContext';
 
 const AuthContext = createContext();
 

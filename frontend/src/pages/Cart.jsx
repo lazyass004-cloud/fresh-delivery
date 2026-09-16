@@ -36,24 +36,15 @@ function Cart() {
     try {
       // ✅ Все обязательные поля, которые ждёт сервер!
       const orderData = {
-        user_id: user.id,                              // ← Обязательно!
         restaurant_id: restaurantId,                   // ← Обязательно!
         delivery_address: 'ул. Примерная, д. 1, кв. 5', // ← Обязательно!
         payment_method: 'cash',
         customer_comment: '',
         items: cart.map(item => ({
           menu_item_id: item.id,
-          item_name: item.name,
-          item_description: item.description || '',
-          unit_price: item.price,
           quantity: item.quantity,
-          total_price: item.price * item.quantity,
           special_instructions: ''
-        })),
-        total_amount: Number(total),
-        delivery_fee: 0,
-        discount_amount: 0,
-        final_amount: Number(total)
+        }))
       };
 
       console.log('📦 Отправка заказа:', JSON.stringify(orderData, null, 2));

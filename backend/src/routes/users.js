@@ -1,5 +1,6 @@
-import express from 'express';
-import userController from'../controllers/userController.js';
+import express from "express";
+import userController from "../controllers/userController.js";
+import { auth, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -7,30 +8,65 @@ const router = express.Router();
 // ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЕЙ
 // ============================================================
 
-// GET 
-router.get('/', userController.getAllUsers);
-router.get('/:id', userController.getUserById);
-router.get('/email/:email', userController.getUserByEmail);
-router.get('/couriers', userController.getAllCouriers);
-router.get('/couriers/nearby', userController.getNearbyCouriers);
+// GET
+router.get("/", auth, requireRole("admin"), userController.getAllUsers);
+router.get(
+  "/couriers",
+  auth,
+  requireRole("admin"),
+  userController.getAllCouriers
+);
+router.get(
+  "/couriers/nearby",
+  auth,
+  requireRole("admin"),
+  userController.getNearbyCouriers
+);
+router.get(
+  "/email/:email",
+  auth,
+  requireRole("admin"),
+  userController.getUserByEmail
+);
+router.get("/:id", auth, userController.getUserById);
 
 // ============================================================
 // АУТЕНТИФИКАЦИЯ И РЕГИСТРАЦИЯ
 // ============================================================
 
-// POST 
-router.post('/register', userController.registerUser);
-router.post('/register/courier', userController.registerCourier);
-router.post('/register/owner', userController.registerRestaurantOwner);
-router.post('/login', userController.loginUser);
+// POST
+router.post("/register", userController.registerUser);
+router.post(
+  "/register/courier",
+  auth,
+  requireRole("admin"),
+  userController.registerCourier
+);
+router.post(
+  "/register/owner",
+  auth,
+  requireRole("admin"),
+  userController.registerRestaurantOwner
+);
+router.post("/login", userController.loginUser);
 
 // ============================================================
 // ОБНОВЛЕНИЕ ДАННЫХ
 // ============================================================
 
-// PATCH 
-router.patch('/:id', userController.updateUser);
-router.patch('/:id/location', userController.updateCourierLocation);
-router.patch('/:id/availability', userController.toggleCourierAvailability);
+// PATCH
+router.patch("/:id", auth, userController.updateUser);
+router.patch(
+  "/:id/location",
+  auth,
+  requireRole("courier", "admin"),
+  userController.updateCourierLocation
+);
+router.patch(
+  "/:id/availability",
+  auth,
+  requireRole("courier", "admin"),
+  userController.toggleCourierAvailability
+);
 
 export default router;

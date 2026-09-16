@@ -1,22 +1,37 @@
-import express from 'express';
-import orderController from'../controllers/orderController.js';
+import express from "express";
+import orderController from "../controllers/orderController.js";
+import { auth, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // GET
-router.get('/', orderController.getAllOrders);
-router.get('/user/:userId', orderController.getOrdersByUser);
-router.get('/restaurant/:restaurantId', orderController.getOrdersByRestaurant);
-router.get('/courier/:courierId', orderController.getCourierOrders);
-router.get('/:id', orderController.getOrderById);
+router.get("/", auth, requireRole("admin"), orderController.getAllOrders);
+router.get("/user/:userId", auth, orderController.getOrdersByUser);
+router.get(
+  "/restaurant/:restaurantId",
+  auth,
+  orderController.getOrdersByRestaurant
+);
+router.get("/courier/:courierId", auth, orderController.getCourierOrders);
+router.get("/:id", auth, orderController.getOrderById);
 
 // POST
-router.post('/', orderController.createOrder);
-router.post('/:id/assign', orderController.assignCourier);
-router.post('/:id/deliver', orderController.markAsDelivered);
-router.post('/:id/cancel', orderController.cancelOrder);
+router.post(
+  "/",
+  auth,
+  requireRole("customer", "admin"),
+  orderController.createOrder
+);
+router.post("/:id/assign", auth, orderController.assignCourier);
+router.post("/:id/deliver", auth, orderController.markAsDelivered);
+router.post("/:id/cancel", auth, orderController.cancelOrder);
 
 // PATCH
-router.patch('/:id/status', orderController.updateOrderStatus);
+router.patch(
+  "/:id/status",
+  auth,
+  requireRole("admin"),
+  orderController.updateOrderStatus
+);
 
 export default router;

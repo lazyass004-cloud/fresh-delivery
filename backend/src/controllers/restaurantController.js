@@ -1,6 +1,6 @@
-import restaurantModel from '../models/restaurantModel.js';
-import menuModel from '../models/menuModel.js';
-import orderModel from '../models/orderModel.js';
+import restaurantModel from "../models/restaurantModel.js";
+import menuModel from "../models/menuModel.js";
+import orderModel from "../models/orderModel.js";
 
 // ============================================================
 // ПОЛУЧЕНИЕ РЕСТОРАНОВ
@@ -13,13 +13,13 @@ async function getAllRestaurants(req, res) {
     res.json({
       success: true,
       count: restaurants.length,
-      data: restaurants
+      data: restaurants,
     });
   } catch (error) {
-    console.error('Ошибка получения ресторанов:', error);
+    console.error("Ошибка получения ресторанов:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при получении списка ресторанов'
+      error: "Ошибка при получении списка ресторанов",
     });
   }
 }
@@ -31,18 +31,18 @@ async function getRestaurantById(req, res) {
     if (!restaurant) {
       return res.status(404).json({
         success: false,
-        error: 'Ресторан не найден'
+        error: "Ресторан не найден",
       });
     }
     res.json({
       success: true,
-      data: restaurant
+      data: restaurant,
     });
   } catch (error) {
-    console.error('Ошибка получения ресторана:', error);
+    console.error("Ошибка получения ресторана:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при получении ресторана'
+      error: "Ошибка при получении ресторана",
     });
   }
 }
@@ -57,21 +57,25 @@ async function getNearbyRestaurants(req, res) {
     if (!lat || !lng) {
       return res.status(400).json({
         success: false,
-        error: 'Параметры lat и lng обязательны'
+        error: "Параметры lat и lng обязательны",
       });
     }
 
-    const restaurants = await restaurantModel.getNearbyRestaurants(lat, lng, radius);
+    const restaurants = await restaurantModel.getNearbyRestaurants(
+      lat,
+      lng,
+      radius
+    );
     res.json({
       success: true,
       count: restaurants.length,
-      data: restaurants
+      data: restaurants,
     });
   } catch (error) {
-    console.error('Ошибка поиска ресторанов:', error);
+    console.error("Ошибка поиска ресторанов:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при поиске ресторанов'
+      error: "Ошибка при поиске ресторанов",
     });
   }
 }
@@ -83,7 +87,7 @@ async function searchRestaurants(req, res) {
     if (!query) {
       return res.status(400).json({
         success: false,
-        error: 'Параметр q обязателен'
+        error: "Параметр q обязателен",
       });
     }
 
@@ -91,13 +95,13 @@ async function searchRestaurants(req, res) {
     res.json({
       success: true,
       count: restaurants.length,
-      data: restaurants
+      data: restaurants,
     });
   } catch (error) {
-    console.error('Ошибка поиска ресторанов:', error);
+    console.error("Ошибка поиска ресторанов:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при поиске ресторанов'
+      error: "Ошибка при поиске ресторанов",
     });
   }
 }
@@ -109,13 +113,13 @@ async function getRestaurantMenu(req, res) {
     res.json({
       success: true,
       count: menu.length,
-      data: menu
+      data: menu,
     });
   } catch (error) {
-    console.error('Ошибка получения меню:', error);
+    console.error("Ошибка получения меню:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при получении меню'
+      error: "Ошибка при получении меню",
     });
   }
 }
@@ -128,13 +132,13 @@ async function getRestaurantOrders(req, res) {
     res.json({
       success: true,
       count: orders.length,
-      data: orders
+      data: orders,
     });
   } catch (error) {
-    console.error('Ошибка получения заказов ресторана:', error);
+    console.error("Ошибка получения заказов ресторана:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при получении заказов ресторана'
+      error: "Ошибка при получении заказов ресторана",
     });
   }
 }
@@ -146,16 +150,29 @@ async function getRestaurantOrders(req, res) {
 // POST /api/restaurants
 async function createRestaurant(req, res) {
   try {
-    const { 
-      owner_id, name, description, address, 
-      latitude, longitude, phone, cuisine_type, logo_url 
+    const {
+      name,
+      description,
+      address,
+      latitude,
+      longitude,
+      phone,
+      cuisine_type,
+      logo_url,
     } = req.body;
 
+    const owner_id = req.user.userId; // Получаем ID владельца из токена
+
     // Проверяем обязательные поля
-    if (!owner_id || !name || !address || latitude === undefined || longitude === undefined) {
+    if (
+      !name ||
+      !address ||
+      latitude === undefined ||
+      longitude === undefined
+    ) {
       return res.status(400).json({
         success: false,
-        error: 'Обязательные поля: owner_id, name, address, latitude, longitude'
+        error: "Обязательные поля: name, address, latitude, longitude",
       });
     }
 
@@ -168,19 +185,19 @@ async function createRestaurant(req, res) {
       longitude,
       phone,
       cuisine_type,
-      logo_url
+      logo_url,
     });
 
     res.status(201).json({
       success: true,
-      message: 'Ресторан успешно создан',
-      data: restaurant
+      message: "Ресторан успешно создан",
+      data: restaurant,
     });
   } catch (error) {
-    console.error('Ошибка создания ресторана:', error);
+    console.error("Ошибка создания ресторана:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при создании ресторана'
+      error: "Ошибка при создании ресторана",
     });
   }
 }
@@ -188,7 +205,32 @@ async function createRestaurant(req, res) {
 // PATCH /api/restaurants/:id
 async function updateRestaurant(req, res) {
   try {
-    const { name, description, address, phone, cuisine_type, is_open } = req.body;
+    const { name, description, address, phone, cuisine_type, is_open } =
+      req.body;
+
+    const currentRestaurant = await restaurantModel.getRestaurantById(
+      req.params.id
+    );
+
+    if (!currentRestaurant) {
+      return res.status(404).json({
+        success: false,
+        error: "Ресторан не найден",
+      });
+    }
+
+    const isAdmin = req.user.role === "admin";
+
+    const isRestaurantOwner =
+      req.user.role === "restaurant_owner" &&
+      currentRestaurant.owner_id === req.user.userId;
+
+    if (!isAdmin && !isRestaurantOwner) {
+      return res.status(403).json({
+        success: false,
+        error: "Недостаточно прав для обновления ресторана",
+      });
+    }
 
     const restaurant = await restaurantModel.updateRestaurant(req.params.id, {
       name,
@@ -196,26 +238,26 @@ async function updateRestaurant(req, res) {
       address,
       phone,
       cuisine_type,
-      is_open
+      is_open,
     });
 
     if (!restaurant) {
       return res.status(404).json({
         success: false,
-        error: 'Ресторан не найден'
+        error: "Ресторан не найден",
       });
     }
 
     res.json({
       success: true,
-      message: 'Ресторан обновлён',
-      data: restaurant
+      message: "Ресторан обновлён",
+      data: restaurant,
     });
   } catch (error) {
-    console.error('Ошибка обновления ресторана:', error);
+    console.error("Ошибка обновления ресторана:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при обновлении ресторана'
+      error: "Ошибка при обновлении ресторана",
     });
   }
 }
@@ -223,34 +265,60 @@ async function updateRestaurant(req, res) {
 // PATCH /api/restaurants/:id/open
 async function toggleRestaurantOpenStatus(req, res) {
   try {
+    const currentRestaurant = await restaurantModel.getRestaurantById(
+      req.params.id
+    );
+
+    if (!currentRestaurant) {
+      return res.status(404).json({
+        success: false,
+        error: "Ресторан не найден",
+      });
+    }
+
+    const isAdmin = req.user.role === "admin";
+
+    const isRestaurantOwner =
+      req.user.role === "restaurant_owner" &&
+      currentRestaurant.owner_id === req.user.userId;
+
+    if (!isAdmin && !isRestaurantOwner) {
+      return res.status(403).json({
+        success: false,
+        error: "Нет прав для изменения этого ресторана",
+      });
+    }
     const { is_open } = req.body;
 
     if (is_open === undefined) {
       return res.status(400).json({
         success: false,
-        error: 'Параметр is_open обязателен'
+        error: "Параметр is_open обязателен",
       });
     }
 
-    const restaurant = await restaurantModel.toggleRestaurantOpenStatus(req.params.id, is_open);
+    const restaurant = await restaurantModel.toggleRestaurantOpenStatus(
+      req.params.id,
+      is_open
+    );
 
     if (!restaurant) {
       return res.status(404).json({
         success: false,
-        error: 'Ресторан не найден'
+        error: "Ресторан не найден",
       });
     }
 
     res.json({
       success: true,
-      message: `Ресторан ${is_open ? 'открыт' : 'закрыт'}`,
-      data: restaurant
+      message: `Ресторан ${is_open ? "открыт" : "закрыт"}`,
+      data: restaurant,
     });
   } catch (error) {
-    console.error('Ошибка изменения статуса ресторана:', error);
+    console.error("Ошибка изменения статуса ресторана:", error);
     res.status(500).json({
       success: false,
-      error: 'Ошибка при изменении статуса ресторана'
+      error: "Ошибка при изменении статуса ресторана",
     });
   }
 }
@@ -267,5 +335,5 @@ export default {
   getRestaurantOrders,
   createRestaurant,
   updateRestaurant,
-  toggleRestaurantOpenStatus
+  toggleRestaurantOpenStatus,
 };

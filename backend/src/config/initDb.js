@@ -93,7 +93,9 @@ async function initDatabase() {
         payment_status VARCHAR(20) DEFAULT 'pending',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         delivered_at TIMESTAMP,
-        estimated_delivery_time INTERVAL
+        estimated_delivery_time INTERVAL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        picked_up_at TIMESTAMP
       );
     `);
     console.log('Таблица orders создана');

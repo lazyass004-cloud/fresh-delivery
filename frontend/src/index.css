@@ -143,6 +143,9 @@
   }
   
   .menu-item {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     background: white;
     border-radius: 12px;
     padding: 16px;
@@ -151,6 +154,14 @@
     transition: box-shadow 0.2s;
   }
   
+  .menu-item-content{
+    flex: 1;
+  }
+
+  .add-to-cart-button{
+    margin-top: auto;
+  }
+
   .menu-item:hover {
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   }
@@ -173,7 +184,6 @@
   }
   
   .menu-item button {
-    margin-top: 10px;
     width: 100%;
     padding: 8px;
     background: #e17055;
@@ -368,9 +378,13 @@
     .restaurants-grid {
       grid-template-columns: 1fr;
     }
+    
     .menu-grid {
+      display: grid;
       grid-template-columns: 1fr;
+      align-items: stretch;
     }
+
     .container {
       padding: 0 10px;
     }
