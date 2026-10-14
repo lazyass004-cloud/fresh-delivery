@@ -7,11 +7,22 @@
   
   body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: #f8f9fa;
-    color: #212529;
+    background: var(--color-bg);
+    color: var(--color-text-dark);
     padding: 20px;
   }
   
+  :root {
+    --color-primary: #e17055;
+    --color-primary-hover: #d63031;
+    --color-success: #00b894;
+    --color-text: #2d3436;
+    --color-text-muted: #6c757d;
+    --color-border: #dee2e6;
+    --color-bg: #f8f9fa;
+    --color-text-dark: #212529;
+  }
+
   .container {
     max-width: 1200px;
     margin: 0 auto;
@@ -21,8 +32,8 @@
   .page-title {
     font-size: 2rem;
     margin-bottom: 30px;
-    color: #2d3436;
-    border-left: 5px solid #e17055;
+    color: var(--color-text);
+    border-left: 5px solid var(--color-primary);
     padding-left: 15px;
   }
   
@@ -30,14 +41,14 @@
     text-align: center;
     font-size: 1.5rem;
     padding: 50px;
-    color: #6c757d;
+    color: var(--color-text-muted);
   }
   
   .empty {
     text-align: center;
     font-size: 1.2rem;
     padding: 50px;
-    color: #6c757d;
+    color: var(--color-text-muted);
   }
   
   /* ===== СЕТКА РЕСТОРАНОВ ===== */
@@ -55,7 +66,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     text-decoration: none;
-    color: #212529;
+    color: var(--color-text-dark);
   }
   
   .restaurant-card:hover {
@@ -89,11 +100,11 @@
   }
   
   .badge.open {
-    background: #00b894;
+    background: var(--color-success);
   }
   
   .badge.closed {
-    background: #e17055;
+    background: var(--color-primary);
   }
   
   .restaurant-info {
@@ -103,11 +114,11 @@
   .restaurant-info h3 {
     font-size: 1.15rem;
     margin-bottom: 4px;
-    color: #2d3436;
+    color: var(--color-text);
   }
   
   .cuisine {
-    color: #6c757d;
+    color: var(--color-text-muted);
     font-size: 0.9rem;
     margin-bottom: 8px;
   }
@@ -125,12 +136,12 @@
   }
   
   .reviews {
-    color: #6c757d;
+    color: var(--color-text-muted);
     font-size: 0.85rem;
   }
   
   .address {
-    color: #6c757d;
+    color: var(--color-text-muted);
     font-size: 0.85rem;
     margin-top: 4px;
   }
@@ -172,21 +183,21 @@
   }
   
   .menu-item p {
-    color: #6c757d;
+    color: var(--color-text-muted);
     font-size: 0.9rem;
     margin-bottom: 6px;
   }
   
   .menu-item .price {
     font-weight: 700;
-    color: #2d3436;
+    color: var(--color-text);
     font-size: 1.1rem;
   }
   
   .menu-item button {
     width: 100%;
     padding: 8px;
-    background: #e17055;
+    background: var(--color-primary);
     color: white;
     border: none;
     border-radius: 8px;
@@ -196,7 +207,7 @@
   }
   
   .menu-item button:hover {
-    background: #d63031;
+    background: var(--color-primary-hover);
   }
   
   /* ===== ФОРМЫ ===== */
@@ -212,13 +223,13 @@
   .form-container h2 {
     text-align: center;
     margin-bottom: 20px;
-    color: #2d3436;
+    color: var(--color-text);
   }
   
   .form-container input {
     width: 100%;
     padding: 12px;
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--color-border);
     border-radius: 8px;
     font-size: 1rem;
     margin-bottom: 12px;
@@ -227,13 +238,13 @@
   
   .form-container input:focus {
     outline: none;
-    border-color: #e17055;
+    border-color: var(--color-primary);
   }
   
   .form-container button {
     width: 100%;
     padding: 12px;
-    background: #c46148;
+    background: var(--color-primary);
     color: white;
     border: none;
     border-radius: 8px;
@@ -244,23 +255,24 @@
   }
   
   .form-container button:hover {
-    background: #d63031;
+    background: var(--color-primary-hover);
   }
   
   /* ===== НАВИГАЦИЯ ===== */
   nav {
     display: flex;
+    justify-content: space-between;
     gap: 20px;
     align-items: center;
     padding: 12px 0;
     margin-bottom: 30px;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--color-border);
     flex-wrap: wrap;
   }
   
   nav a {
     text-decoration: none;
-    color: #2d3436;
+    color: var(--color-text);
     font-weight: 500;
     padding: 6px 12px;
     border-radius: 6px;
@@ -274,7 +286,7 @@
   nav .user-name {
     margin-left: auto;
     font-weight: 600;
-    color: #2d3436;
+    color: var(--color-text);
   }
   
   nav button {
@@ -289,7 +301,7 @@
   }
   
   nav button:hover {
-    background: #d63031;
+    background: var(--color-primary-hover);
   }
   
   /* ===== КОРЗИНА ===== */
@@ -323,7 +335,7 @@
   }
   
   .cart-item button {
-    background: #e17055;
+    background: var(--color-primary);
     color: white;
     border: none;
     padding: 4px 12px;
@@ -332,7 +344,7 @@
   }
   
   .cart-item button:hover {
-    background: #d63031;
+    background: var(--color-primary-hover);
   }
   
   .cart-total {
@@ -356,7 +368,7 @@
   }
   
   .cart-actions .checkout {
-    background: #00b894;
+    background: var(--color-success);
     color: white;
   }
   
@@ -365,12 +377,12 @@
   }
   
   .cart-actions .clear {
-    background: #e17055;
+    background: var(--color-primary);
     color: white;
   }
   
   .cart-actions .clear:hover {
-    background: #d63031;
+    background: var(--color-primary-hover);
   }
   
   /* ===== АДАПТИВНОСТЬ ===== */
@@ -398,9 +410,10 @@
     }
   }
 
-  nav{
-    display: flex;
-    justify-content: space-between;
+  @media (max-width: 900px){
+    .restaurants-grid{
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
   .nav-left{

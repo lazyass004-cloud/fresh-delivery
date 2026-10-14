@@ -6,6 +6,7 @@ import Restaurant from './pages/Restaurant';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Cart from './pages/Cart';
+import Orders from './pages/Orders';
 
 function Nav() {
   const { user, logout } = useAuth();
@@ -25,7 +26,8 @@ function Nav() {
         <div className='nav-right'>
                 {user ? (
                     <>
-                    <span>{user.full_name}</span>
+                    <Link to="/orders">Мои заказы</Link>
+                    <span className='user-name'>{user.full_name}</span>
                     <button onClick={handleLogout}>Выйти</button>
                     </>
                 ) : (
@@ -51,6 +53,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/orders" element={<Orders />} />
           </Routes>
         </BrowserRouter>
       </CartProvider>
