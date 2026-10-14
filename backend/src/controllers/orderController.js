@@ -3,6 +3,15 @@ import courierModel from "../models/courierModel.js";
 import restaurantModel from "../models/restaurantModel.js";
 import userModel from "../models/userModel.js";
 import menuModel from "../models/menuModel.js";
+import { createOrderSchema } from "../schemas/orderSchemas.js";
+import { validate } from "../middleware/validate.js";
+
+import {
+  canTransition,
+  ORDER_STATUS,
+  VALID_STATUSES,
+  OWNER_ACCESSIBLE_STATUSES
+} from "../config/orderStatus.js";
 
 // ============================================================
 // ПОЛУЧЕНИЕ ЗАКАЗОВ
@@ -216,7 +225,7 @@ async function createOrder(req, res) {
     const verifiedItems = [];
     let totalAmount = 0;
 
-    for (const requestedItem of orderData.items){
+    for (const requestedItem of orderData.items) {
       if (
         !requestedItem.menu_item_id ||
         !Number.isInteger(requestedItem.quantity) ||
@@ -224,7 +233,8 @@ async function createOrder(req, res) {
       ) {
         return res.status(400).json({
           success: false,
-          error: "Каждая позиция заказа должна содержать menu_item_id и quantity > 0",
+          error:
+            "Каждая позиция заказа должна содержать menu_item_id и quantity > 0",
         });
       }
 
@@ -232,17 +242,17 @@ async function createOrder(req, res) {
         requestedItem.menu_item_id
       );
 
-      if(
+      if (
         !menuItem ||
         menuItem.restaurant_id !== orderData.restaurant_id ||
         !menuItem.is_available
-      ){
+      ) {
         return res.status(400).json({
           success: false,
-          error: 'Блюдо недоступно или не принадлежит выбранному ресторану',
+          error: "Блюдо недоступно или не принадлежит выбранному ресторану",
         });
       }
-      
+
       const unitPrice = Number(menuItem.price);
       const totalPrice = unitPrice * requestedItem.quantity;
 
@@ -255,7 +265,7 @@ async function createOrder(req, res) {
         unit_price: unitPrice,
         quantity: requestedItem.quantity,
         total_price: totalPrice,
-        special_instructions: requestedItem.special_instructions || null
+        special_instructions: requestedItem.special_instructions || null,
       });
     }
 
@@ -265,9 +275,8 @@ async function createOrder(req, res) {
       total_amount: totalAmount,
       delivery_fee: 0,
       discount_amount: 0,
-      final_amount: totalAmount
-      };
-    
+      final_amount: totalAmount,
+    };
 
     const order = await orderModel.createOrder(safeOrderData);
     res.status(201).json({
@@ -292,32 +301,72 @@ async function createOrder(req, res) {
 async function updateOrderStatus(req, res) {
   try {
     const { status } = req.body;
-    const validStatuses = [
-      "pending",
-      "confirmed",
-      "preparing",
-      "ready",
-      "picked_up",
-      "delivering",
-      "delivered",
-      "cancelled",
-    ];
 
-    if (!status || !validStatuses.includes(status)) {
+    if (!status || !VALID_STATUSES.includes(status)) {
       return res.status(400).json({
         success: false,
         error:
           "Некорректный статус. Допустимые статусы: " +
-          validStatuses.join(", "),
+          VALID_STATUSES.join(", "),
       });
     }
 
-    const order = await orderModel.updateOrderStatus(req.params.id, status);
+    const currentOrder = await orderModel.getOrderById(req.params.id);
 
-    if (!order) {
+    if (!currentOrder) {
       return res.status(404).json({
         success: false,
         error: "Заказ не найден",
+      });
+    }
+
+    const restaurant = await restaurantModel.getRestaurantById(
+      currentOrder.restaurant_id
+    );
+    if (!restaurant) {
+      return res.status(404).json({
+        success: false,
+        error: "Ресторан не найден",
+      });
+    }
+
+    const isAdmin = req.user.role === "admin";
+
+    const isRestaurantOwner =
+      req.user.role === "restaurant_owner" &&
+      restaurant.owner_id === req.user.userId;
+
+    if (!isAdmin && !isRestaurantOwner) {
+      return res.status(403).json({
+        success: false,
+        error: "Недостаточно прав для изменения статуса заказа",
+      });
+    }
+
+    if (!OWNER_ACCESSIBLE_STATUSES.includes(status) && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Владелец ресторана не может установить этот статус",
+      });
+    }
+
+    if (!canTransition(currentOrder.status, status)) {
+      return res.status(400).json({
+        success: false,
+        error: `Невозможно изменить статус заказа с "${currentOrder.status}" на "${status}"`,
+      });
+    }
+
+    const order = await orderModel.updateOrderStatus(
+      req.params.id,
+      status,
+      currentOrder.status
+    );
+
+    if (!order) {
+      return res.status(409).json({
+        success: false,
+        error: "Статус заказа уже изменён, обновите данные",
       });
     }
 
@@ -352,7 +401,7 @@ async function assignCourier(req, res) {
     }
 
     // Проверяем, что заказ в статусе "ready"
-    if (order.status !== "ready") {
+    if (order.status !== ORDER_STATUS.READY) {
       return res.status(400).json({
         success: false,
         error: 'Заказ должен быть в статусе "ready" для назначения курьера',
@@ -387,6 +436,7 @@ async function assignCourier(req, res) {
       restaurant.longitude
     );
 
+   
     if (!courier) {
       return res.status(404).json({
         success: false,
@@ -399,6 +449,18 @@ async function assignCourier(req, res) {
       req.params.id,
       courier.id
     );
+
+    // Заказ мог измениться, пока искали курьера: тогда курьера не занимаем
+    if (!updatedOrder) {
+      return res.status(409).json({
+        success: false,
+        error: "Не удалось назначить курьера. Возможно, заказ уже был назначен.",
+      });
+    }
+
+    // Курьер теперь занят и недоступен для новых заказов
+    await userModel.toggleCourierAvailability(courier.id, false);
+    
 
     res.json({
       success: true,
@@ -414,7 +476,7 @@ async function assignCourier(req, res) {
       success: false,
       error: "Ошибка при назначении курьера",
     });
-  }
+  } 
 }
 
 // ============================================================
@@ -446,12 +508,22 @@ async function markAsDelivered(req, res) {
       });
     }
 
-    const order = await orderModel.markOrderAsDelivered(req.params.id);
+    if (!canTransition(currentOrder.status, ORDER_STATUS.DELIVERED)) {
+      return res.status(400).json({
+        success: false,
+        error: `Невозможно отметить заказ как доставленный из статуса "${currentOrder.status}"`,
+      });
+    }
+
+    const order = await orderModel.markOrderAsDelivered(
+      req.params.id,
+      currentOrder.status
+    );
 
     if (!order) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        error: "Заказ не найден",
+        error: "Статус заказа уже изменён, обновите данные",
       });
     }
 
@@ -500,22 +572,30 @@ async function cancelOrder(req, res) {
       });
     }
 
-    if (!isAdmin && currentOrder.status !== "pending") {
+    if (!isAdmin && currentOrder.status !== ORDER_STATUS.PENDING) {
       return res.status(400).json({
         success: false,
         error: "Заказ можно отменить только до подтверждения рестораном",
       });
     }
-    
+
+    if (!canTransition(currentOrder.status, ORDER_STATUS.CANCELLED)) {
+      return res.status(400).json({
+        success: false,
+        error: `Невозможно отменить заказ из статуса "${currentOrder.status}"`,
+      });
+    }
+
     const order = await orderModel.updateOrderStatus(
       req.params.id,
-      "cancelled"
+      ORDER_STATUS.CANCELLED,
+      currentOrder.status
     );
 
     if (!order) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        error: "Заказ не найден",
+        error: "Статус заказа уже изменён, обновите данные",
       });
     }
 

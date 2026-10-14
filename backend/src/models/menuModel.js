@@ -1,4 +1,4 @@
-import { query } from '../config/initDb.js';
+import { query } from "../config/initDb.js";
 
 // ============================================================
 // БАЗОВЫЕ ЗАПРОСЫ
@@ -6,29 +6,29 @@ import { query } from '../config/initDb.js';
 
 // Получить меню ресторана
 async function getMenuByRestaurantId(restaurantId) {
-    const result = await query(
-      `SELECT 
+  const result = await query(
+    `SELECT 
         id, name, description, price, category, 
         image_url, is_available, preparation_time_minutes
        FROM menu_items
        WHERE restaurant_id = $1 AND is_available = true
        ORDER BY category, name`,
-      [restaurantId]
-    );
-    return result.rows;
-  }
+    [restaurantId]
+  );
+  return result.rows;
+}
 
 // Получить блюдо по ID
 async function getMenuItemById(id) {
-    const result = await query(
-        `SELECT
+  const result = await query(
+    `SELECT
         m.*, r.name AS restaurant_name
         FROM menu_items m
         JOIN restaurants r ON m.restaurant_id = r.id
         WHERE m.id = $1`,
-        [id]
-    );
-    return result.rows[0];
+    [id]
+  );
+  return result.rows[0];
 }
 
 // ============================================================
@@ -37,8 +37,8 @@ async function getMenuItemById(id) {
 
 // Поиск блюд по названию
 async function searchMenuItems(searchQuery) {
-    const result = await query(
-      `SELECT 
+  const result = await query(
+    `SELECT 
         m.id, m.name, m.description, m.price, m.category,
         m.image_url, m.is_available,
         r.name AS restaurant_name,
@@ -51,15 +51,15 @@ async function searchMenuItems(searchQuery) {
          AND m.name ILIKE $1
        ORDER BY m.name
        LIMIT 20`,
-      [`%${searchQuery}%`]
-    );
-    return result.rows;
-  }
+    [`%${searchQuery}%`]
+  );
+  return result.rows;
+}
 
-  // Получить популярные блюда (по количеству заказов)
-  async function getPopularMenuItems(limit = 10) {
-    const result = await query(
-      `SELECT 
+// Получить популярные блюда (по количеству заказов)
+async function getPopularMenuItems(limit = 10) {
+  const result = await query(
+    `SELECT 
         m.id, m.name, m.price, m.category,
         r.name AS restaurant_name,
         COUNT(oi.id) AS order_count
@@ -70,11 +70,11 @@ async function searchMenuItems(searchQuery) {
        GROUP BY m.id, r.name
        ORDER BY order_count DESC
        LIMIT $1`,
-      [limit]
-    );
-    return result.rows;
-  }
-  
+    [limit]
+  );
+  return result.rows;
+}
+
 // ============================================================
 // УПРАВЛЕНИЕ БЛЮДАМИ
 // ============================================================
@@ -82,8 +82,13 @@ async function searchMenuItems(searchQuery) {
 // Добавить блюдо в меню
 async function createMenuItem(menuData) {
   const {
-    restaurant_id, name, description, price, 
-    category, image_url, preparation_time_minutes
+    restaurant_id,
+    name,
+    description,
+    price,
+    category,
+    image_url,
+    preparation_time_minutes,
   } = menuData;
 
   const result = await query(
@@ -92,22 +97,53 @@ async function createMenuItem(menuData) {
       category, image_url, preparation_time_minutes
     ) VALUES ($1, $2, $3, $4, $5, $6, $7)
     RETURNING *`,
-    [restaurant_id, name, description, price, category, image_url, preparation_time_minutes]
+    [
+      restaurant_id,
+      name,
+      description,
+      price,
+      category,
+      image_url,
+      preparation_time_minutes,
+    ]
   );
   return result.rows[0];
 }
 
 // Обновить блюдо
 async function updateMenuItem(id, menuData) {
-  const { name, description, price, category, image_url, is_available, preparation_time_minutes } = menuData;
+  const {
+    name,
+    description,
+    price,
+    category,
+    image_url,
+    is_available,
+    preparation_time_minutes,
+  } = menuData;
   const result = await query(
     `UPDATE menu_items 
-     SET name = $1, description = $2, price = $3, 
-         category = $4, image_url = $5, is_available = $6,
-         preparation_time_minutes = $7, updated_at = CURRENT_TIMESTAMP
+     SET 
+      name = COALESCE($1, name), 
+      description = COALESCE($2, description),
+      price = COALESCE($3, price), 
+      category = COALESCE($4, category),
+      image_url = COALESCE($5, image_url), 
+      is_available = COALESCE($6, is_available),
+      preparation_time_minutes = COALESCE($7, preparation_time_minutes),
+      updated_at = CURRENT_TIMESTAMP
      WHERE id = $8
      RETURNING *`,
-    [name, description, price, category, image_url, is_available, preparation_time_minutes, id]
+    [
+      name,
+      description,
+      price,
+      category,
+      image_url,
+      is_available,
+      preparation_time_minutes,
+      id,
+    ]
   );
   return result.rows[0];
 }
@@ -134,5 +170,5 @@ export default {
   getPopularMenuItems,
   createMenuItem,
   updateMenuItem,
-  toggleMenuItemAvailability
+  toggleMenuItemAvailability,
 };

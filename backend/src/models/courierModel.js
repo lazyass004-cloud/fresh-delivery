@@ -1,4 +1,4 @@
-import { query } from '../config/initDb.js';
+import { query } from "../config/initDb.js";
 
 // ============================================================
 // КУРЬЕРЫ
@@ -19,24 +19,31 @@ async function getAllCouriers() {
 }
 
 // Найти свободного курьера для заказа
-async function findAvailableCourier(restaurantLat, restaurantLng, radiusKm = 5) {
+async function findAvailableCourier(
+  restaurantLat,
+  restaurantLng,
+  radiusKm = 5
+) {
   const result = await query(
-    `SELECT 
-      id, full_name, phone, vehicle_type, 
-      current_latitude, current_longitude,
-      (6371 * acos(
-        cos(radians($1)) * cos(radians(current_latitude)) * 
-        cos(radians(current_longitude) - radians($2)) + 
-        sin(radians($1)) * sin(radians(current_latitude))
-      )) AS distance_km
-     FROM users
-     WHERE role = 'courier' 
-       AND is_available = true
-       AND current_latitude IS NOT NULL
-       AND current_longitude IS NOT NULL
+    ` SELECT * FROM(
+        SELECT 
+        id, full_name, phone, vehicle_type, 
+        current_latitude, current_longitude,
+        (6371 * acos (GREATEST(-1, LEAST( 1,
+          cos(radians($1)) * cos(radians(current_latitude)) * 
+          cos(radians(current_longitude) - radians($2)) + 
+          sin(radians($1)) * sin(radians(current_latitude))
+      )))) AS distance_km
+      FROM users
+      WHERE role = 'courier' 
+        AND is_available = true
+        AND current_latitude IS NOT NULL
+        AND current_longitude IS NOT NULL
+  ) AS t
+     WHERE distance_km <= $3
      ORDER BY distance_km
      LIMIT 1`,
-    [restaurantLat, restaurantLng]
+    [restaurantLat, restaurantLng, radiusKm]
   );
   return result.rows[0];
 }
@@ -64,5 +71,5 @@ async function getCourierActiveOrders(courierId) {
 export default {
   getAllCouriers,
   findAvailableCourier,
-  getCourierActiveOrders
+  getCourierActiveOrders,
 };

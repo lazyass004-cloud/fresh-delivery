@@ -1,6 +1,9 @@
 import express from "express";
 import userController from "../controllers/userController.js";
 import { auth, requireRole } from "../middleware/auth.js";
+import { registerSchema } from "../schemas/userSchemas.js";
+import { locationSchema } from "../schemas/locationSchemas.js";
+import { validate, validateUuid } from "../middleware/validate.js";
 
 const router = express.Router();
 
@@ -10,32 +13,36 @@ const router = express.Router();
 
 // GET
 router.get("/", auth, requireRole("admin"), userController.getAllUsers);
+
 router.get(
   "/couriers",
   auth,
   requireRole("admin"),
   userController.getAllCouriers
 );
+
 router.get(
   "/couriers/nearby",
   auth,
   requireRole("admin"),
   userController.getNearbyCouriers
 );
+
 router.get(
   "/email/:email",
   auth,
   requireRole("admin"),
   userController.getUserByEmail
 );
-router.get("/:id", auth, userController.getUserById);
+
+router.get("/:id", auth, validateUuid("id"), userController.getUserById);
 
 // ============================================================
 // АУТЕНТИФИКАЦИЯ И РЕГИСТРАЦИЯ
 // ============================================================
 
 // POST
-router.post("/register", userController.registerUser);
+router.post("/register", validate(registerSchema), userController.registerUser);
 router.post(
   "/register/courier",
   auth,
@@ -55,17 +62,20 @@ router.post("/login", userController.loginUser);
 // ============================================================
 
 // PATCH
-router.patch("/:id", auth, userController.updateUser);
+router.patch("/:id", auth, validateUuid("id"), userController.updateUser);
 router.patch(
   "/:id/location",
   auth,
   requireRole("courier", "admin"),
+  validateUuid("id"),
+  validate(locationSchema),
   userController.updateCourierLocation
 );
 router.patch(
   "/:id/availability",
   auth,
   requireRole("courier", "admin"),
+  validateUuid("id"),
   userController.toggleCourierAvailability
 );
 

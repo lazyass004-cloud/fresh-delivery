@@ -1,5 +1,6 @@
 import express from 'express';
 import {auth,  requireRole} from '../middleware/auth.js';
+import { validateUuid } from '../middleware/validate.js';
 import restaurantController from '../controllers/restaurantController.js';
 
 const router = express.Router();
@@ -8,14 +9,14 @@ const router = express.Router();
 router.get('/', restaurantController.getAllRestaurants);
 router.get('/nearby', restaurantController.getNearbyRestaurants);
 router.get('/search', restaurantController.searchRestaurants);
-router.get('/:id', restaurantController.getRestaurantById);
-router.get('/:id/menu', restaurantController.getRestaurantMenu);
+router.get('/:id', validateUuid('id'), restaurantController.getRestaurantById);
+router.get('/:id/menu', validateUuid('id'), restaurantController.getRestaurantMenu);
 
 // POST
 router.post('/', auth, requireRole('restaurant_owner', 'admin'), restaurantController.createRestaurant);
 
 // PATCH
-router.patch('/:id', auth, requireRole('restaurant_owner', 'admin'), restaurantController.updateRestaurant);
-router.patch('/:id/open', auth, requireRole('restaurant_owner', 'admin'), restaurantController.toggleRestaurantOpenStatus);
+router.patch('/:id', auth, requireRole('restaurant_owner', 'admin'), validateUuid('id'), restaurantController.updateRestaurant);
+router.patch('/:id/open', auth, requireRole('restaurant_owner', 'admin'), validateUuid('id'), restaurantController.toggleRestaurantOpenStatus);
 
 export default router;

@@ -1,36 +1,71 @@
 import express from "express";
 import orderController from "../controllers/orderController.js";
 import { auth, requireRole } from "../middleware/auth.js";
+import { validate, validateUuid } from "../middleware/validate.js";
+import { createOrderSchema } from "../schemas/orderSchemas.js";
 
 const router = express.Router();
 
 // GET
-router.get("/", auth, requireRole("admin"), orderController.getAllOrders);
-router.get("/user/:userId", auth, orderController.getOrdersByUser);
+router.get(
+  "/",
+  auth,
+  requireRole("admin", "restaurant_owner"),
+  orderController.getAllOrders
+);
+router.get(
+  "/user/:userId",
+  auth,
+  validateUuid("userId"),
+  orderController.getOrdersByUser
+);
 router.get(
   "/restaurant/:restaurantId",
   auth,
+  validateUuid("restaurantId"),
   orderController.getOrdersByRestaurant
 );
-router.get("/courier/:courierId", auth, orderController.getCourierOrders);
-router.get("/:id", auth, orderController.getOrderById);
+router.get(
+  "/courier/:courierId",
+  auth,
+  validateUuid("courierId"),
+  orderController.getCourierOrders
+);
+router.get("/:id", auth, validateUuid("id"), orderController.getOrderById);
 
 // POST
 router.post(
   "/",
   auth,
-  requireRole("customer", "admin"),
+  requireRole("customer", "admin", "restaurant_owner"),
+  validate(createOrderSchema),
   orderController.createOrder
 );
-router.post("/:id/assign", auth, orderController.assignCourier);
-router.post("/:id/deliver", auth, orderController.markAsDelivered);
-router.post("/:id/cancel", auth, orderController.cancelOrder);
+router.post(
+  "/:id/assign",
+  auth,
+  validateUuid("id"),
+  orderController.assignCourier
+);
+router.post(
+  "/:id/deliver",
+  auth,
+  validateUuid("id"),
+  orderController.markAsDelivered
+);
+router.post(
+  "/:id/cancel",
+  auth,
+  validateUuid("id"),
+  orderController.cancelOrder
+);
 
 // PATCH
 router.patch(
   "/:id/status",
   auth,
-  requireRole("admin"),
+  requireRole("admin", "restaurant_owner"),
+  validateUuid("id"),
   orderController.updateOrderStatus
 );
 

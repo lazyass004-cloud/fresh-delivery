@@ -121,7 +121,8 @@ async function updateUser(id, userData) {
   const { full_name, phone } = userData;
   const result = await query(
     `UPDATE users 
-     SET full_name = $1, phone = $2, updated_at = CURRENT_TIMESTAMP
+     SET 
+     full_name = COALESCE($1, full_name), phone = COALESCE($2, phone), updated_at = CURRENT_TIMESTAMP
      WHERE id = $3
      RETURNING id, email, phone, full_name, role, created_at, updated_at`,
     [full_name, phone, id]
@@ -162,20 +163,22 @@ async function toggleCourierAvailability(userId, isAvailable) {
 // Найти ближайших свободных курьеров
 async function getNearbyCouriers(lat, lng, radiusKm = 5) {
   const result = await query(
-    `SELECT 
-      id, full_name, phone, vehicle_type, 
-      current_latitude, current_longitude,
-      (6371 * acos(
-        cos(radians($1)) * cos(radians(current_latitude)) * 
-        cos(radians(current_longitude) - radians($2)) + 
-        sin(radians($1)) * sin(radians(current_latitude))
-      )) AS distance_km
-     FROM users
-     WHERE role = 'courier' 
-       AND is_available = true
-       AND current_latitude IS NOT NULL
-       AND current_longitude IS NOT NULL
-     HAVING distance_km < $3
+   ` SELECT * FROM(
+        SELECT 
+        id, full_name, phone, vehicle_type, 
+        current_latitude, current_longitude,
+        (6371 * acos (GREATEST(-1, LEAST( 1,
+          cos(radians($1)) * cos(radians(current_latitude)) * 
+          cos(radians(current_longitude) - radians($2)) + 
+          sin(radians($1)) * sin(radians(current_latitude))
+      )))) AS distance_km
+      FROM users
+      WHERE role = 'courier' 
+        AND is_available = true
+        AND current_latitude IS NOT NULL
+        AND current_longitude IS NOT NULL
+  ) AS t
+     WHERE distance_km <= $3
      ORDER BY distance_km
      LIMIT 10`,
     [lat, lng, radiusKm]
