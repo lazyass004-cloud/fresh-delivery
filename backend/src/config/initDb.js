@@ -127,6 +127,7 @@ async function initDatabase() {
     await query(`CREATE INDEX IF NOT EXISTS idx_orders_restaurant ON orders(restaurant_id);`);
     await query(`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);`);
     await query(`CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);`);
+    await query(`CREATE INDEX IF NOT EXISTS idx_menu_items_name_trgm ON menu_items USING GIN (name gin_trgm_ops);`);
     await query(`CREATE INDEX IF NOT EXISTS idx_restaurants_name_trgm ON restaurants USING GIN (name gin_trgm_ops);`);
     await query(`CREATE INDEX IF NOT EXISTS idx_restaurants_cuisine_trgm ON restaurants USING GIN (cuisine_type gin_trgm_ops);`);
     console.log('Индексы созданы');

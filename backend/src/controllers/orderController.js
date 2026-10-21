@@ -3,14 +3,12 @@ import courierModel from "../models/courierModel.js";
 import restaurantModel from "../models/restaurantModel.js";
 import userModel from "../models/userModel.js";
 import menuModel from "../models/menuModel.js";
-import { createOrderSchema } from "../schemas/orderSchemas.js";
-import { validate } from "../middleware/validate.js";
-
+import { canManageRestaurant } from "../utils/access.js";
 import {
   canTransition,
   ORDER_STATUS,
   VALID_STATUSES,
-  OWNER_ACCESSIBLE_STATUSES
+  OWNER_ACCESSIBLE_STATUSES,
 } from "../config/orderStatus.js";
 
 // ============================================================
@@ -123,13 +121,7 @@ async function getOrdersByRestaurant(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Недостаточно прав для доступа к заказам этого ресторана",
@@ -332,11 +324,7 @@ async function updateOrderStatus(req, res) {
 
     const isAdmin = req.user.role === "admin";
 
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Недостаточно прав для изменения статуса заказа",
@@ -418,13 +406,7 @@ async function assignCourier(req, res) {
         error: "Ресторан не найден",
       });
     }
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для назначения курьера",
@@ -436,7 +418,6 @@ async function assignCourier(req, res) {
       restaurant.longitude
     );
 
-   
     if (!courier) {
       return res.status(404).json({
         success: false,
@@ -454,13 +435,13 @@ async function assignCourier(req, res) {
     if (!updatedOrder) {
       return res.status(409).json({
         success: false,
-        error: "Не удалось назначить курьера. Возможно, заказ уже был назначен.",
+        error:
+          "Не удалось назначить курьера. Возможно, заказ уже был назначен.",
       });
     }
 
     // Курьер теперь занят и недоступен для новых заказов
     await userModel.toggleCourierAvailability(courier.id, false);
-    
 
     res.json({
       success: true,
@@ -476,7 +457,7 @@ async function assignCourier(req, res) {
       success: false,
       error: "Ошибка при назначении курьера",
     });
-  } 
+  }
 }
 
 // ============================================================

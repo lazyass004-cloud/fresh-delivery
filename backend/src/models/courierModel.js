@@ -4,20 +4,6 @@ import { query } from "../config/initDb.js";
 // КУРЬЕРЫ
 // ============================================================
 
-// Получить всех курьеров с их статусом
-async function getAllCouriers() {
-  const result = await query(`
-    SELECT 
-      id, full_name, phone, vehicle_type, is_available,
-      current_latitude, current_longitude,
-      (SELECT COUNT(*) FROM orders WHERE courier_id = users.id AND status IN ('picked_up', 'delivering')) AS active_orders
-    FROM users
-    WHERE role = 'courier'
-    ORDER BY is_available DESC, full_name
-  `);
-  return result.rows;
-}
-
 // Найти свободного курьера для заказа
 async function findAvailableCourier(
   restaurantLat,
@@ -69,7 +55,6 @@ async function getCourierActiveOrders(courierId) {
 }
 
 export default {
-  getAllCouriers,
   findAvailableCourier,
   getCourierActiveOrders,
 };

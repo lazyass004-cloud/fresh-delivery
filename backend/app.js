@@ -6,6 +6,7 @@ import userRoutes from "./src/routes/users.js";
 import restaurantRoutes from "./src/routes/restaurants.js";
 import menuRoutes from "./src/routes/menu.js";
 import orderRoutes from "./src/routes/orders.js";
+import { errorHandler } from "./src/middleware/errorHandler.js";
 
 dotenv.config();
 
@@ -60,12 +61,6 @@ app.use((req, res) => {
 });
 
 // Обработка ошибок
-app.use((err, req, res, next) => {
-  console.error("Ошибка сервера:", err);
-  res.status(500).json({
-    success: false,
-    error: "Внутренняя ошибка сервера",
-  });
-});
+app.use(errorHandler);
 
 export default app;

@@ -1,6 +1,6 @@
 import restaurantModel from "../models/restaurantModel.js";
 import menuModel from "../models/menuModel.js";
-import orderModel from "../models/orderModel.js";
+import { canManageRestaurant } from "../utils/access.js";
 
 // ============================================================
 // ПОЛУЧЕНИЕ РЕСТОРАНОВ
@@ -124,25 +124,6 @@ async function getRestaurantMenu(req, res) {
   }
 }
 
-// GET /api/restaurants/:id/orders
-async function getRestaurantOrders(req, res) {
-  try {
-    // ✅ orderModel уже доступен в начале файла!
-    const orders = await orderModel.getOrdersByRestaurantId(req.params.id);
-    res.json({
-      success: true,
-      count: orders.length,
-      data: orders,
-    });
-  } catch (error) {
-    console.error("Ошибка получения заказов ресторана:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при получении заказов ресторана",
-    });
-  }
-}
-
 // ============================================================
 // СОЗДАНИЕ И ОБНОВЛЕНИЕ РЕСТОРАНОВ
 // ============================================================
@@ -219,13 +200,7 @@ async function updateRestaurant(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      currentRestaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, currentRestaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Недостаточно прав для обновления ресторана",
@@ -276,13 +251,7 @@ async function toggleRestaurantOpenStatus(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      currentRestaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, currentRestaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для изменения этого ресторана",
@@ -332,7 +301,6 @@ export default {
   getNearbyRestaurants,
   searchRestaurants,
   getRestaurantMenu,
-  getRestaurantOrders,
   createRestaurant,
   updateRestaurant,
   toggleRestaurantOpenStatus,

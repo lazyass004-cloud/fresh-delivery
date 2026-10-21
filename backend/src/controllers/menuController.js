@@ -1,5 +1,9 @@
 import menuModel from "../models/menuModel.js";
 import restaurantModel from "../models/restaurantModel.js";
+import { canManageRestaurant } from "../utils/access.js";
+
+const MAX_LIMIT = 50;
+const DEFAULT_LIMIT = 10;
 
 // ============================================================
 // ПОЛУЧЕНИЕ МЕНЮ
@@ -57,7 +61,7 @@ async function searchMenuItems(req, res) {
 // GET /api/menu/popular?limit=10
 async function getPopularMenuItems(req, res) {
   try {
-    const limit = parseInt(req.query.limit) || 10;
+    const limit = Math.min(Math.max((parseInt(req.query.limit, 10) || DEFAULT_LIMIT), 1), MAX_LIMIT);
     const items = await menuModel.getPopularMenuItems(limit);
     res.json({
       success: true,
@@ -107,13 +111,7 @@ async function createMenuItem(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для изменения этого ресторана",
@@ -167,13 +165,7 @@ async function updateMenuItem(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для изменения этого ресторана",
@@ -244,13 +236,7 @@ async function toggleMenuItemAvailability(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для изменения этого ресторана",
@@ -315,13 +301,7 @@ async function deleteMenuItem(req, res) {
       });
     }
 
-    const isAdmin = req.user.role === "admin";
-
-    const isRestaurantOwner =
-      req.user.role === "restaurant_owner" &&
-      restaurant.owner_id === req.user.userId;
-
-    if (!isAdmin && !isRestaurantOwner) {
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
       return res.status(403).json({
         success: false,
         error: "Нет прав для изменения этого ресторана",

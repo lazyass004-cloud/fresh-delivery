@@ -2,22 +2,40 @@ import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 
 // ============================================================
+// ОБРАБОТКА ОШИБОК ДУБЛИКАТОВ
+// ============================================================
+function handleDuplicateKeyError(error, res) {
+  if (error.code === "23505") {
+    if (error.constraint === "users_email_key") {
+      res.status(409).json({
+        success: false,
+        error: "Пользователь с таким email уже существует",
+      });
+      return true; // Ошибка обработана
+    } else if (error.constraint === "users_phone_key") {
+      res.status(409).json({
+        success: false,
+        error: "Пользователь с таким номером телефона уже существует",
+      });
+      return true; // Ошибка обработана
+    }
+    res.status(409).json({
+      success: false,
+      error: "Пользователь с такими данными уже существует",
+    });
+    return true; // Ошибка обработана
+  }
+  return false; // Ошибка не обработана
+}
+
+// ============================================================
 // РЕГИСТРАЦИЯ (принимаем пароль, а не хеш)
 // ============================================================
 
 // POST /api/users/register
 async function registerUser(req, res) {
-  try {
-    const { email, phone, password, full_name } = req.body; // ← вместо password_hash
-
-    // Проверяем, не занят ли email
-    const existingUser = await userModel.getUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        error: "Пользователь с таким email уже существует",
-      });
-    }
+  
+    const { email, phone, password, full_name } = req.body;
 
     // Хеширование происходит внутри модели!
     const user = await userModel.createUser({
@@ -33,17 +51,11 @@ async function registerUser(req, res) {
       message: "Пользователь успешно зарегистрирован",
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка регистрации:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при регистрации пользователя",
-    });
-  }
+  
 }
 
 // ============================================================
-// ЛОГИН (новая функция)
+// ЛОГИН
 // ============================================================
 
 // POST /api/users/login
@@ -175,7 +187,7 @@ async function getUserByEmail(req, res) {
 // userController.js
 
 // ============================================================
-// РЕГИСТРАЦИЯ КУРЬЕРА (ДОБАВИТЬ!)
+// РЕГИСТРАЦИЯ КУРЬЕРА
 // ============================================================
 
 async function registerCourier(req, res) {
@@ -197,14 +209,6 @@ async function registerCourier(req, res) {
       });
     }
 
-    const existingUser = await userModel.getUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        error: "Пользователь с таким email уже существует",
-      });
-    }
-
     const courier = await userModel.createCourier({
       email,
       phone,
@@ -221,6 +225,9 @@ async function registerCourier(req, res) {
       data: courier,
     });
   } catch (error) {
+    if (handleDuplicateKeyError(error, res)) {
+      return; // Ошибка уже обработана
+    }
     console.error("Ошибка регистрации курьера:", error);
     res.status(500).json({
       success: false,
@@ -261,6 +268,9 @@ async function updateUser(req, res) {
       data: user,
     });
   } catch (error) {
+    if (handleDuplicateKeyError(error, res)) {
+      return; // Ошибка уже обработана
+    }
     console.error("Ошибка обновления пользователя:", error);
     res.status(500).json({
       success: false,
@@ -324,7 +334,7 @@ async function updateCourierLocation(req, res) {
   }
 }
 // ============================================================
-// РЕГИСТРАЦИЯ ВЛАДЕЛЬЦА РЕСТОРАНА (ДОБАВИТЬ!)
+// РЕГИСТРАЦИЯ ВЛАДЕЛЬЦА РЕСТОРАНА
 // ============================================================
 
 async function registerRestaurantOwner(req, res) {
@@ -335,14 +345,6 @@ async function registerRestaurantOwner(req, res) {
       return res.status(400).json({
         success: false,
         error: "Email, пароль и имя обязательны",
-      });
-    }
-
-    const existingUser = await userModel.getUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        error: "Пользователь с таким email уже существует",
       });
     }
 
@@ -359,6 +361,9 @@ async function registerRestaurantOwner(req, res) {
       data: owner,
     });
   } catch (error) {
+    if (handleDuplicateKeyError(error, res)) {
+      return; // Ошибка уже обработана
+    }
     console.error("Ошибка регистрации владельца:", error);
     res.status(500).json({
       success: false,
@@ -434,7 +439,7 @@ async function toggleCourierAvailability(req, res) {
         error: "Нет прав для изменения данных этого курьера",
       });
     }
-    
+
     if (is_available === undefined) {
       return res.status(400).json({
         success: false,
@@ -471,7 +476,7 @@ async function toggleCourierAvailability(req, res) {
 }
 
 // ============================================================
-// ЭКСПОРТ (добавляем loginUser)
+// ЭКСПОРТ
 // ============================================================
 export default {
   getAllUsers,
@@ -482,8 +487,8 @@ export default {
   registerRestaurantOwner,
   updateUser,
   updateCourierLocation,
-  toggleCourierAvailability, // ← ДОБАВИТЬ!
-  getAllCouriers, // ← ДОБАВИТЬ!
-  getNearbyCouriers, // ← ДОБАВИТЬ!
+  toggleCourierAvailability,
+  getAllCouriers,
+  getNearbyCouriers,
   loginUser,
 };

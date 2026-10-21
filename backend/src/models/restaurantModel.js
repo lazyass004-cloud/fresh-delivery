@@ -19,19 +19,6 @@ async function getAllRestaurants() {
   return result.rows;
 }
 
-// Получить ресторан по ID
-async function getAllRestaurantById(id) {
-  const result = await query(
-    `SELECT
-            r.*, u.full_name AS owner_name
-            FROM restaurants r
-            JOIN users u ON r.owner_id = u.id
-            WHERE r.id = $1`,
-    [id]
-  );
-  return result.rows[0];
-}
-
 // ============================================================
 // ПОИСК РЕСТОРАНОВ
 // ============================================================
