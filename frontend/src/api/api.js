@@ -17,4 +17,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+  const token = localStorage.getItem("token");
+  const url = error.config?.url ?? "";
+  const isAuthRequest =
+    url.includes("/users/login") || url.includes("/users/register");
+  if (error.response?.status === 401 && !isAuthRequest && token) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login?expired=1";
+  }
+  return Promise.reject(error);
+});
+
 export default api;
+
+

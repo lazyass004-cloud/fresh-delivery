@@ -1,6 +1,7 @@
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 
+const TOKEN_TTL = "3d";
 // ============================================================
 // РЕГИСТРАЦИЯ (принимаем пароль, а не хеш)
 // ============================================================
@@ -56,7 +57,7 @@ async function loginUser(req, res) {
         role: user.role,
       },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: TOKEN_TTL }
     );
 
     res.json({
