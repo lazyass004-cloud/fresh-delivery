@@ -2,56 +2,27 @@ import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 
 // ============================================================
-// ОБРАБОТКА ОШИБОК ДУБЛИКАТОВ
-// ============================================================
-function handleDuplicateKeyError(error, res) {
-  if (error.code === "23505") {
-    if (error.constraint === "users_email_key") {
-      res.status(409).json({
-        success: false,
-        error: "Пользователь с таким email уже существует",
-      });
-      return true; // Ошибка обработана
-    } else if (error.constraint === "users_phone_key") {
-      res.status(409).json({
-        success: false,
-        error: "Пользователь с таким номером телефона уже существует",
-      });
-      return true; // Ошибка обработана
-    }
-    res.status(409).json({
-      success: false,
-      error: "Пользователь с такими данными уже существует",
-    });
-    return true; // Ошибка обработана
-  }
-  return false; // Ошибка не обработана
-}
-
-// ============================================================
 // РЕГИСТРАЦИЯ (принимаем пароль, а не хеш)
 // ============================================================
 
 // POST /api/users/register
 async function registerUser(req, res) {
-  
-    const { email, phone, password, full_name } = req.body;
+  const { email, phone, password, full_name } = req.body;
 
-    // Хеширование происходит внутри модели!
-    const user = await userModel.createUser({
-      email,
-      phone,
-      password, // ← передаём чистый пароль
-      full_name,
-      role: "customer",
-    });
+  // Хеширование происходит внутри модели!
+  const user = await userModel.createUser({
+    email,
+    phone,
+    password, // ← передаём чистый пароль
+    full_name,
+    role: "customer",
+  });
 
-    res.status(201).json({
-      success: true,
-      message: "Пользователь успешно зарегистрирован",
-      data: user,
-    });
-  
+  res.status(201).json({
+    success: true,
+    message: "Пользователь успешно зарегистрирован",
+    data: user,
+  });
 }
 
 // ============================================================
@@ -60,7 +31,6 @@ async function registerUser(req, res) {
 
 // POST /api/users/login
 async function loginUser(req, res) {
-  try {
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -95,14 +65,7 @@ async function loginUser(req, res) {
       token,
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка входа:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при входе в систему",
-    });
   }
-}
 
 // ============================================================
 // ПОЛУЧЕНИЕ ПОЛЬЗОВАТЕЛЕЙ
@@ -110,25 +73,16 @@ async function loginUser(req, res) {
 
 // GET /api/users
 async function getAllUsers(req, res) {
-  try {
     const users = await userModel.getAllUsers();
     res.json({
       success: true,
       count: users.length,
       data: users,
     });
-  } catch (error) {
-    console.error("Ошибка получения пользователей:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при плучении списка пользователей",
-    });
-  }
-}
+  } 
 
 // GET /api/users/:id
 async function getUserById(req, res) {
-  try {
     const user = await userModel.getUserById(req.params.id);
     if (!user) {
       return res.status(404).json({
@@ -150,18 +104,10 @@ async function getUserById(req, res) {
       success: true,
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка получения пользователя:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при получении пользователя",
-    });
   }
-}
-
+  
 // GET /api/users/email/:email
 async function getUserByEmail(req, res) {
-  try {
     const user = await userModel.getUserByEmail(req.params.email);
     if (!user) {
       return res.status(404).json({
@@ -175,23 +121,13 @@ async function getUserByEmail(req, res) {
       success: true,
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка получения пользователя:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при получении пользователя",
-    });
-  }
-}
-
-// userController.js
+  } 
 
 // ============================================================
 // РЕГИСТРАЦИЯ КУРЬЕРА
 // ============================================================
 
 async function registerCourier(req, res) {
-  try {
     const {
       email,
       phone,
@@ -224,21 +160,10 @@ async function registerCourier(req, res) {
       message: "Курьер успешно зарегистрирован",
       data: courier,
     });
-  } catch (error) {
-    if (handleDuplicateKeyError(error, res)) {
-      return; // Ошибка уже обработана
-    }
-    console.error("Ошибка регистрации курьера:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при регистрации курьера",
-    });
-  }
 }
 
 // PATCH /api/users/:id
 async function updateUser(req, res) {
-  try {
     const { full_name, phone } = req.body;
     const isAdmin = req.user.role === "admin";
 
@@ -267,17 +192,7 @@ async function updateUser(req, res) {
       message: "Профиль обновлён",
       data: user,
     });
-  } catch (error) {
-    if (handleDuplicateKeyError(error, res)) {
-      return; // Ошибка уже обработана
-    }
-    console.error("Ошибка обновления пользователя:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при обновлении профиля",
-    });
-  }
-}
+  } 
 
 // ============================================================
 // ОБНОВЛЕНИЕ МЕСТОПОЛОЖЕНИЯ КУРЬЕРА
@@ -285,7 +200,6 @@ async function updateUser(req, res) {
 
 // PATCH /api/users/:id/location
 async function updateCourierLocation(req, res) {
-  try {
     const { latitude, longitude } = req.body;
 
     const isAdmin = req.user.role === "admin";
@@ -325,20 +239,13 @@ async function updateCourierLocation(req, res) {
       message: "Местоположение обновлено",
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка обновления местоположения:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при обновлении местоположения",
-    });
-  }
-}
+  } 
+
 // ============================================================
 // РЕГИСТРАЦИЯ ВЛАДЕЛЬЦА РЕСТОРАНА
 // ============================================================
 
 async function registerRestaurantOwner(req, res) {
-  try {
     const { email, phone, password, full_name } = req.body;
 
     if (!email || !password || !full_name) {
@@ -360,17 +267,7 @@ async function registerRestaurantOwner(req, res) {
       message: "Владелец ресторана успешно зарегистрирован",
       data: owner,
     });
-  } catch (error) {
-    if (handleDuplicateKeyError(error, res)) {
-      return; // Ошибка уже обработана
-    }
-    console.error("Ошибка регистрации владельца:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при регистрации владельца ресторана",
-    });
-  }
-}
+  } 
 
 // ============================================================
 // КУРЬЕРЫ
@@ -378,25 +275,16 @@ async function registerRestaurantOwner(req, res) {
 
 // GET /api/users/couriers
 async function getAllCouriers(req, res) {
-  try {
     const couriers = await userModel.getAllCouriers();
     res.json({
       success: true,
       count: couriers.length,
       data: couriers,
     });
-  } catch (error) {
-    console.error("Ошибка получения курьеров:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при получении списка курьеров",
-    });
-  }
-}
+  } 
 
 // GET /api/users/couriers/nearby
 async function getNearbyCouriers(req, res) {
-  try {
     const lat = parseFloat(req.query.lat);
     const lng = parseFloat(req.query.lng);
     const radius = parseFloat(req.query.radius || 5);
@@ -414,18 +302,10 @@ async function getNearbyCouriers(req, res) {
       count: couriers.length,
       data: couriers,
     });
-  } catch (error) {
-    console.error("Ошибка поиска курьеров:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при поиске курьеров",
-    });
-  }
-}
+  } 
 
 // PATCH /api/users/:id/availability
 async function toggleCourierAvailability(req, res) {
-  try {
     const { is_available } = req.body;
 
     const isAdmin = req.user.role === "admin";
@@ -466,14 +346,7 @@ async function toggleCourierAvailability(req, res) {
       }`,
       data: user,
     });
-  } catch (error) {
-    console.error("Ошибка изменения статуса курьера:", error);
-    res.status(500).json({
-      success: false,
-      error: "Ошибка при изменении статуса курьера",
-    });
-  }
-}
+  } 
 
 // ============================================================
 // ЭКСПОРТ
