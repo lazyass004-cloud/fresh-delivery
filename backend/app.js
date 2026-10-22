@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import helmet from "helmet";
 
 import userRoutes from "./src/routes/users.js";
 import restaurantRoutes from "./src/routes/restaurants.js";
@@ -21,7 +22,7 @@ if (!process.env.JWT_SECRET) {
 }
 
 app.set("trust proxy", 1);
-
+app.use(helmet());
 app.use(
   cors({
     origin(origin, callback) {
