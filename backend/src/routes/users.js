@@ -4,6 +4,7 @@ import { auth, requireRole } from "../middleware/auth.js";
 import { registerSchema } from "../schemas/userSchemas.js";
 import { locationSchema } from "../schemas/locationSchemas.js";
 import { validate, validateUuid } from "../middleware/validate.js";
+import { loginLimiter, registerLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -42,7 +43,12 @@ router.get("/:id", auth, validateUuid("id"), userController.getUserById);
 // ============================================================
 
 // POST
-router.post("/register", validate(registerSchema), userController.registerUser);
+router.post(
+  "/register",
+  registerLimiter,
+  validate(registerSchema),
+  userController.registerUser
+);
 router.post(
   "/register/courier",
   auth,
@@ -55,7 +61,7 @@ router.post(
   requireRole("admin"),
   userController.registerRestaurantOwner
 );
-router.post("/login", userController.loginUser);
+router.post("/login", loginLimiter, userController.loginUser);
 
 // ============================================================
 // ОБНОВЛЕНИЕ ДАННЫХ
