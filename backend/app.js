@@ -8,6 +8,7 @@ import restaurantRoutes from "./src/routes/restaurants.js";
 import menuRoutes from "./src/routes/menu.js";
 import orderRoutes from "./src/routes/orders.js";
 import { errorHandler } from "./src/middleware/errorHandler.js";
+import { AppError } from "./src/utils/AppError.js";
 
 dotenv.config();
 
@@ -21,20 +22,19 @@ if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET не задан");
 }
 
+if (allowedOrigins.length === 0) {
+  console.warn("CORS_ORIGIN не задан: запросы из браузера будут отклоняться");
+}
 app.set("trust proxy", 1);
 app.use(helmet());
 app.use(
   cors({
     origin(origin, callback) {
-      if (
-        !origin ||
-        allowedOrigins.length === 0 ||
-        allowedOrigins.includes(origin)
-      ) {
+      if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      return callback(new Error(`CORS origin denied: ${origin}`));
+      return callback(new AppError(403, "Источник запроса не разрешен"));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
