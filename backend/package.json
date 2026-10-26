@@ -4,7 +4,7 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
-    "test": "node --env-file=.env.test --test",
+    "test": "node --env-file=.env.test --test --test-concurrency=1",
     "start": "node server.js",
     "dev": "nodemon server.js"
   },

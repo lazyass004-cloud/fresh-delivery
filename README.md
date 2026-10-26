@@ -113,21 +113,24 @@ VITE_API_URL=http://192.168.0.10:5000/api
 
 ## Тесты
 
-Тесты работают с отдельной базой `delivery_service_test` (настройки в `backend/.env.test`) и ожидают в ней тестовые данные.
+Тесты работают с отдельной базой `delivery_service_test` (настройки в `backend/.env.test`). Таблицы и тестовые данные тесты создают сами при запуске; нужно только один раз создать пустую базу и файл настроек.
 
 ```bash
-# один раз: создать базу и заполнить её
+# один раз: создать пустую базу и файл настроек
 psql -U postgres -c "CREATE DATABASE delivery_service_test;"
 cd backend
-node --env-file=.env.test server.js   # дождаться «Сервер запущен», затем Ctrl+C
+cp .env.test.example .env.test   # в Windows: copy .env.test.example .env.test
+# заполнить DB_USER, DB_PASSWORD, JWT_SECRET (любая строка) в .env.test
 
 # запуск тестов
 npm test
 ```
 
+Тесты останавливаются, если имя базы не содержит `_test`, чтобы случайно не запуститься на рабочей базе.
+
 ## API
 
-Базовый адрес: `http://localhost:5000/api`. Защищённые маршруты требуют заголовок `Authorization: Bearer <token>` — токен выдаётся при входе и действует 7 дней.
+Базовый адрес: `http://localhost:5000/api`. Защищённые маршруты требуют заголовок `Authorization: Bearer <token>` — токен выдаётся при входе и действует 3 дня. Когда срок истёк, сайт сам возвращает на страницу входа.
 
 Формат ответа:
 
