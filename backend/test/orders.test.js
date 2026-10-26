@@ -1,13 +1,23 @@
-import test from "node:test";
+import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import app from "../app.js";
-import pool from "../src/config/initDb.js";
+import pool, { initDatabase } from "../src/config/initDb.js";
+import { loginAs, bearer, USERS } from "../test-utils/helpers.js";
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+before(async () => {
+  if (!process.env.DB_NAME?.endsWith("_test")) {
+    throw new Error("Тесты не запускаются в рабочей БД");
+  }
+  await initDatabase();
+});
+
+after(async () => {
+  await pool.end();
+});
+
 // Серверн на создает заказ с несуществующим блюдом. Тест проверяет, что API возвращает ошибку 400.
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 test("не создаёт заказ с несуществующим блюдом", async () => {
   // Получаем реальный открытый ресторан из API.
   const restaurantsResponse = await request(app).get("/api/restaurants");
@@ -46,9 +56,7 @@ test("не создаёт заказ с несуществующим блюдо�
   assert.equal(response.body.success, false);
 });
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Сервер игнорирует подменённую цену заказа. Тест проверяет, что сервер сохраняет правильную цену в базе данных, даже если клиент отправил неверные суммы.
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 test("сервер игнорирует подменённую цену заказа", async (t) => {
   const loginResponse = await request(app).post("/api/users/login").send({
     email: "alex@mail.ru",
@@ -122,10 +130,7 @@ test("сервер игнорирует подменённую цену зака
   assert.equal(Number(savedOrder.final_amount), expectedTotal);
 });
 
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //Тест на получение чужого заказа.
-/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
 test("customer не может получить чужой заказ", async () => {
   const alexLogin = await request(app).post("/api/users/login").send({
     email: "alex@mail.ru",
@@ -161,4 +166,91 @@ test("customer не может получить чужой заказ", async ()
 
   assert.equal(response.status, 403);
   assert.equal(response.body.success, false);
+});
+
+// Вспомогательная функция: создаёт заказ от имени клиента и возвращает его id.
+async function createTestOrder(token) {
+  const restaurantsRes = await request(app).get("/api/restaurants");
+
+  // Берём первый ресторан, у которого в меню есть блюда
+  for (const restaurant of restaurantsRes.body.data) {
+    const menuRes = await request(app).get(
+      `/api/restaurants/${restaurant.id}/menu`
+    );
+
+    if (menuRes.body.data.length > 0) {
+      const res = await request(app)
+        .post("/api/orders")
+        .set("Authorization", bearer(token))
+        .send({
+          restaurant_id: restaurant.id,
+          delivery_address: "Тестовый адрес, 1",
+          payment_method: "cash",
+          items: [{ menu_item_id: menuRes.body.data[0].id, quantity: 1 }],
+        });
+
+      assert.equal(res.status, 201);
+      return res.body.data.orderId;
+    }
+  }
+
+  throw new Error("В тестовых данных нет ресторана с блюдами");
+}
+
+// Отменённый заказ нельзя «доставить»: переход cancelled -> delivered запрещён.
+test("нельзя доставить отменённый заказ", async (t) => {
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+  const admin = await loginAs(USERS.admin.email, USERS.admin.password);
+
+  const orderId = await createTestOrder(customer.token);
+
+  // Уборка: удаляем созданный заказ, что бы ни случилось в тесте
+  t.after(async () => {
+    await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
+  });
+
+  // Клиент отменяет свой заказ (pending -> cancelled)
+  const cancelRes = await request(app)
+    .post(`/api/orders/${orderId}/cancel`)
+    .set("Authorization", bearer(customer.token))
+    .send({});
+  assert.equal(cancelRes.status, 200);
+
+  // Админ пытается отметить его доставленным
+  const deliverRes = await request(app)
+    .post(`/api/orders/${orderId}/deliver`)
+    .set("Authorization", bearer(admin.token))
+    .send({});
+  assert.equal(deliverRes.status, 400);
+
+  // Статус в базе остался cancelled
+  const result = await pool.query("SELECT status FROM orders WHERE id = $1", [
+    orderId,
+  ]);
+  assert.equal(result.rows[0].status, "cancelled");
+});
+
+// Неверный формат id в адресе даёт 400, а не 500 из базы данных.
+test("неверный UUID в адресе возвращает 400", async () => {
+  const admin = await loginAs(USERS.admin.email, USERS.admin.password);
+
+  const urls = [
+    "/api/orders/abc",
+    "/api/orders/user/abc",
+    "/api/users/abc",
+    "/api/menu/abc",
+    "/api/restaurants/abc",
+  ];
+
+  for (const url of urls) {
+    const res = await request(app)
+      .get(url)
+      .set("Authorization", bearer(admin.token));
+
+    assert.equal(res.status, 400, `${url} должен вернуть 400`);
+    assert.ok(
+      res.body.error.includes("UUID"),
+      `${url}: в ошибке нет слова UUID`
+    );
+  }
 });
