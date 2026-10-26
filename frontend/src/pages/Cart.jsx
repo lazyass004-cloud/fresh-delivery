@@ -5,32 +5,36 @@ import { useState } from "react";
 import api from "../api/api";
 
 function Cart() {
-  const { cart, removeFromCart, clearCart, total } = useCart();
+  const { cart, removeFromCart, clearCart, total, changeQuantity } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [customerComment, setCustomerComment] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleCheckout = async () => {
+    setMessage("");
     if (!user) {
       navigate("/login");
       return;
     }
 
     if (cart.length === 0) {
-      alert("Корзина пуста");
+      setMessage("Корзина пуста");
       return;
     }
 
     if (!deliveryAddress.trim()) {
-      alert("Введите адрес доставки");
+      setMessage("Введите адрес доставки");
       return;
     }
 
     // Проверяем, есть ли restaurant_id у товаров
     const restaurantId = cart[0]?.restaurant_id;
     if (!restaurantId) {
-      alert("Ошибка: у товаров нет restaurant_id. Добавьте товары заново.");
+      setMessage(
+        "Ошибка: у товаров нет restaurant_id. Добавьте товары заново."
+      );
       return;
     }
 
@@ -39,15 +43,15 @@ function Cart() {
       (item) => item.restaurant_id === restaurantId
     );
     if (!allSameRestaurant) {
-      alert("Ошибка: нельзя заказывать из разных ресторанов одновременно");
+      setMessage("Ошибка: нельзя заказывать из разных ресторанов одновременно");
       return;
     }
 
     try {
       // ✅ Все обязательные поля, которые ждёт сервер!
       const orderData = {
-        restaurant_id: restaurantId, // ← Обязательно!
-        delivery_address: deliveryAddress.trim(), // ← Обязательно!
+        restaurant_id: restaurantId,
+        delivery_address: deliveryAddress.trim(),
         payment_method: "cash",
         customer_comment: customerComment.trim(),
         items: cart.map((item) => ({
@@ -57,25 +61,22 @@ function Cart() {
         })),
       };
 
-      console.log("📦 Отправка заказа:", JSON.stringify(orderData, null, 2));
-
       const response = await api.post("/orders", orderData);
 
       if (response.data.success) {
-        alert("✅ Заказ успешно оформлен!");
         clearCart();
         navigate("/orders");
       } else {
-        alert("❌ " + (response.data.error || "Ошибка оформления заказа"));
+        setMessage(response.data.error || "Ошибка оформления заказа");
       }
     } catch (error) {
       console.error(
-        "❌ Ошибка оформления заказа:",
+        "Ошибка оформления заказа:",
         error.response?.data || error.message
       );
       const errorMsg =
         error.response?.data?.error || "Не удалось оформить заказ";
-      alert("❌ " + errorMsg);
+      setMessage(errorMsg);
     }
   };
 
@@ -91,10 +92,15 @@ function Cart() {
   return (
     <div className="container">
       <h2>🛒 Корзина</h2>
+      {message && <div className="error">{message}</div>}
       {cart.map((item) => (
         <div key={item.id} className="cart-item">
           <span className="item-name">{item.name}</span>
-          <span className="item-quantity">x{item.quantity}</span>
+          <span className="item-quantity">
+            <button onClick={() => changeQuantity(item.id, -1)}>−</button> x
+            {item.quantity}{" "}
+            <button onClick={() => changeQuantity(item.id, 1)}>+</button>
+          </span>
           <span className="item-price">{item.price * item.quantity} ₽</span>
 
           <button
@@ -142,5 +148,3 @@ function Cart() {
 }
 
 export default Cart;
-
-
