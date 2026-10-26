@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180" role="img" aria-label="Нет изображения">
+  <rect width="400" height="180" fill="#e9ecef"/>
+  <g fill="none" stroke="#adb5bd" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- тарелка -->
+    <circle cx="200" cy="90" r="38"/>
+    <circle cx="200" cy="90" r="22"/>
+    <!-- вилка -->
+    <path d="M128 52v28a8 8 0 0 0 8 8h0a8 8 0 0 0 8-8V52M136 52v76"/>
+    <!-- нож -->
+    <path d="M272 52c-14 8-14 34-6 46h6V52zM272 98v30"/>
+  </g>
+</svg>

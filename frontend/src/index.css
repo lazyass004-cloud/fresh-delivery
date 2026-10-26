@@ -258,6 +258,17 @@
     background: var(--color-primary-hover);
   }
   
+  /* ===== СООБЩЕНИЯ ===== */
+  .error {
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+    background: #fdecea;
+    color: #b02a37;
+    font-size: 0.95rem;
+  }
+  
   /* ===== НАВИГАЦИЯ ===== */
   nav {
     display: flex;
