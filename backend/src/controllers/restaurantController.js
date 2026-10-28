@@ -16,6 +16,16 @@ async function getAllRestaurants(req, res) {
   });
 }
 
+// GET /api/restaurants/mine
+async function getMyRestaurants(req, res) {
+  const restaurants = await restaurantModel.getRestaurantsByOwner(req.user.userId);
+  res.json({
+    success: true,
+    count: restaurants.length,
+    data: restaurants,
+  });
+}
+
 // GET /api/restaurants/:id
 async function getRestaurantById(req, res) {
   const restaurant = await restaurantModel.getRestaurantById(req.params.id);
@@ -234,4 +244,5 @@ export default {
   createRestaurant,
   updateRestaurant,
   toggleRestaurantOpenStatus,
+  getMyRestaurants,
 };

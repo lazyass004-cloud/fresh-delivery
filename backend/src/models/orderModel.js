@@ -100,11 +100,27 @@ async function getOrdersByRestaurantId(restaurantId) {
   const result = await query(
     `SELECT 
         o.id, o.status, o.total_amount, o.final_amount,
-        o.delivery_address, o.created_at,
-        u.full_name AS client_name
+        o.delivery_address, o.created_at, o.customer_comment,
+        u.full_name AS client_name,
+        u.phone AS client_phone,
+        
+         COALESCE(
+          json_agg(
+            json_build_object(
+              'item_name', oi.item_name,
+              'unit_price', oi.unit_price,
+              'quantity', oi.quantity,
+              'total_price', oi.total_price
+            )
+          ) FILTER (WHERE oi.id IS NOT NULL), 
+           '[]'::json
+        ) AS items
+
        FROM orders o
        JOIN users u ON o.user_id = u.id
+       left JOIN order_items oi ON o.id = oi.order_id
        WHERE o.restaurant_id = $1
+       GROUP BY o.id, u.full_name, u.phone
        ORDER BY o.created_at DESC`,
     [restaurantId]
   );

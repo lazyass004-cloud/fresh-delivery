@@ -230,6 +230,74 @@ test("нельзя доставить отменённый заказ", async (t
   assert.equal(result.rows[0].status, "cancelled");
 });
 
+// Владелец видит в заказах своего ресторана состав, телефон клиента и комментарий.
+test("владелец видит состав заказа, телефон и комментарий клиента", async (t) => {
+  const owner = await loginAs(USERS.owner.email, USERS.owner.password);
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+
+  // Ищем ресторан владельца, в меню которого есть блюда
+  const mineRes = await request(app)
+    .get("/api/restaurants/mine")
+    .set("Authorization", bearer(owner.token));
+  assert.equal(mineRes.status, 200);
+
+  let restaurantId;
+  let dish;
+  for (const restaurant of mineRes.body.data) {
+    const menuRes = await request(app).get(
+      `/api/restaurants/${restaurant.id}/menu`
+    );
+    if (menuRes.body.data.length > 0) {
+      restaurantId = restaurant.id;
+      dish = menuRes.body.data[0];
+      break;
+    }
+  }
+  assert.ok(dish, "У владельца нет ресторана с блюдами");
+
+  // Клиент делает заказ: два экземпляра блюда и комментарий
+  const createRes = await request(app)
+    .post("/api/orders")
+    .set("Authorization", bearer(customer.token))
+    .send({
+      restaurant_id: restaurantId,
+      delivery_address: "Тестовый адрес, 1",
+      payment_method: "cash",
+      customer_comment: "код домофона 1234",
+      items: [{ menu_item_id: dish.id, quantity: 2 }],
+    });
+  assert.equal(createRes.status, 201);
+  const orderId = createRes.body.data.orderId;
+
+  t.after(async () => {
+    await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
+  });
+
+  // Телефон клиента берём прямо из базы: с ним будем сравнивать ответ API
+  const phoneRes = await pool.query("SELECT phone FROM users WHERE id = $1", [
+    customer.user.id,
+  ]);
+  const customerPhone = phoneRes.rows[0].phone;
+
+  // Владелец запрашивает заказы своего ресторана
+  const res = await request(app)
+    .get(`/api/orders/restaurant/${restaurantId}`)
+    .set("Authorization", bearer(owner.token));
+  assert.equal(res.status, 200);
+
+  const order = res.body.data.find((o) => o.id === orderId);
+  assert.ok(order, "новый заказ должен быть в списке владельца");
+
+  assert.equal(order.client_phone, customerPhone);
+  assert.equal(order.customer_comment, "код домофона 1234");
+
+  // Одна позиция, а не две строки: json_agg склеил позиции в один заказ
+  assert.ok(Array.isArray(order.items));
+  assert.equal(order.items.length, 1);
+  assert.equal(order.items[0].item_name, dish.name);
+  assert.equal(order.items[0].quantity, 2);
+});
+
 // Неверный формат id в адресе даёт 400, а не 500 из базы данных.
 test("неверный UUID в адресе возвращает 400", async () => {
   const admin = await loginAs(USERS.admin.email, USERS.admin.password);

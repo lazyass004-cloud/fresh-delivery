@@ -147,6 +147,18 @@ async function getRestaurantById(id) {
   return result.rows[0];
 }
 
+async function getRestaurantsByOwner(ownerId) {
+  const result = await query(
+    `SELECT
+      r.*
+      FROM restaurants r
+      WHERE r.owner_id = $1
+      ORDER BY r.name`,
+    [ownerId]
+  );
+  return result.rows;
+}
+
 // ============================================================
 // МОДУЛЬНЫЙ ЭКСПОРТ
 // ============================================================
@@ -158,4 +170,5 @@ export default {
   createRestaurant,
   updateRestaurant,
   toggleRestaurantOpenStatus,
+  getRestaurantsByOwner,
 };
