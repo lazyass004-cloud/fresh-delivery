@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/api";
-
-const statusLabels = {
-  pending: "Ожидает подтверждения",
-  confirmed: "Подтверждён",
-  preparing: "Готовится",
-  ready: "Готов к выдаче",
-  picked_up: "Курьер забрал заказ",
-  delivering: "Курьер в пути",
-  delivered: "Доставлен",
-  cancelled: "Отменён",
-};
+import { statusLabels } from "../utils/orderStatus";
 
 function Orders() {
   const { user } = useAuth();

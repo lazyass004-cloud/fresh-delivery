@@ -1,17 +1,18 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { CartProvider, useCart } from './context/CartContext';
-import Home from './pages/Home';
-import Restaurant from './pages/Restaurant';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Cart from './pages/Cart';
-import Orders from './pages/Orders';
-import ProtectedRoute from './components/ProtectedRoute';
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { CartProvider, useCart } from "./context/CartContext";
+import Home from "./pages/Home";
+import Restaurant from "./pages/Restaurant";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Cart from "./pages/Cart";
+import Orders from "./pages/Orders";
+import ProtectedRoute from "./components/ProtectedRoute";
+import OwnerOrders from "./pages/OwnerOrders";
 
 function Nav() {
   const { user, logout } = useAuth();
-  const {clearCart} = useCart();
+  const { clearCart } = useCart();
 
   const handleLogout = () => {
     logout(clearCart);
@@ -19,25 +20,28 @@ function Nav() {
 
   return (
     <nav>
-        <div className='nav-left'>
-            <Link to="/">Главная</Link>
-            <Link to="/cart">Корзина</Link>
-        </div>
+      <div className="nav-left">
+        <Link to="/">Главная</Link>
+        <Link to="/cart">Корзина</Link>
+      </div>
 
-        <div className='nav-right'>
-                {user ? (
-                    <>
-                    <Link to="/orders">Мои заказы</Link>
-                    <span className='user-name'>{user.full_name}</span>
-                    <button onClick={handleLogout}>Выйти</button>
-                    </>
-                ) : (
-                    <>
-                    <Link to="/login">Войти</Link>
-                    <Link to="/register">Регистрация</Link>
-                    </>
-                )}
-            </div>  
+      <div className="nav-right">
+        {user ? (
+          <>
+            <Link to="/orders">Мои заказы</Link>
+            {(user.role === "restaurant_owner" || user.role === "admin") && (
+              <Link to="/owner/orders">Заказы ресторана</Link>
+            )}
+            <span className="user-name">{user.full_name}</span>
+            <button onClick={handleLogout}>Выйти</button>
+          </>
+        ) : (
+          <>
+            <Link to="/login">Войти</Link>
+            <Link to="/register">Регистрация</Link>
+          </>
+        )}
+      </div>
     </nav>
   );
 }
@@ -54,7 +58,22 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/cart" element={<Cart />} />
-            <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+            <Route
+              path="/orders"
+              element={
+                <ProtectedRoute>
+                  <Orders />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/owner/orders"
+              element={
+                <ProtectedRoute roles={["restaurant_owner", "admin"]}>
+                  <OwnerOrders />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
         </BrowserRouter>
       </CartProvider>
