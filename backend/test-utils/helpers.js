@@ -1,6 +1,8 @@
 import request from "supertest";
 import app from "../app.js";
-import pool, { initDatabase } from "../src/config/initDb.js";
+import { runner } from "node-pg-migrate";
+import pool from "../src/config/database.js";
+import { seedDatabase } from "../seed.js";
 
 export { app, pool };
 
@@ -9,7 +11,20 @@ export async function prepareTestDb() {
   if (!process.env.DB_NAME?.endsWith("_test")) {
     throw new Error("Тесты не запускаются в рабочей БД");
   }
-  await initDatabase();
+  await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  await runner({
+    databaseUrl: {
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT || 5432),
+      database: process.env.DB_NAME,
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+    },
+    dir: "migrations",
+    direction: "up",
+    migrationsTable: "pgmigrations",
+  });
+  await seedDatabase();
 }
 
 // Вызывать в after(): закрыть соединения с базой, иначе процесс висит
@@ -34,7 +49,7 @@ export function bearer(token) {
   return `Bearer ${token}`;
 }
 
-// Тестовые пользователи из initDatabase()
+// Тестовые пользователи из seed.js()
 export const USERS = {
   customer: { email: "alex@mail.ru", password: "alex123" },
   customer2: { email: "maria@mail.ru", password: "maria123" },

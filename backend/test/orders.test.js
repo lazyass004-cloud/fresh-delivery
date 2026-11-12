@@ -2,20 +2,18 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import app from "../app.js";
-import pool, { initDatabase } from "../src/config/initDb.js";
-import { loginAs, bearer, USERS } from "../test-utils/helpers.js";
+import {
+  app,
+  pool,
+  prepareTestDb,
+  closeTestDb,
+  loginAs,
+  bearer,
+  USERS,
+} from "../test-utils/helpers.js";
 
-before(async () => {
-  if (!process.env.DB_NAME?.endsWith("_test")) {
-    throw new Error("Тесты не запускаются в рабочей БД");
-  }
-  await initDatabase();
-});
-
-after(async () => {
-  await pool.end();
-});
+before(prepareTestDb);
+after(closeTestDb);
 
 // Серверн на создает заказ с несуществующим блюдом. Тест проверяет, что API возвращает ошибку 400.
 test("не создаёт заказ с несуществующим блюдом", async () => {
