@@ -54,6 +54,12 @@ router.post(
   orderController.markAsDelivered
 );
 router.post(
+  "/:id/start-delivery",
+  auth,
+  validateUuid("id"),
+  orderController.startDelivery
+);
+router.post(
   "/:id/cancel",
   auth,
   validateUuid("id"),

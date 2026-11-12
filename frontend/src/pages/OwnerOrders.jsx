@@ -30,6 +30,25 @@ function OwnerOrders() {
     }
   };
 
+  const handleAssignCourier = async (orderId) => {
+    try {
+      const response = await api.post(`/orders/${orderId}/assign`);
+      if (response.data.success) {
+        const { order, courier } = response.data.data;
+        setOrders((previousOrders) =>
+          previousOrders.map((item) =>
+            item.id === orderId ? { ...item, status: order.status } : item
+          )
+        );
+        alert(`Назначен курьер: ${courier.full_name}`);
+      } else {
+        alert(response.data.error || "Не удалось назначить курьера");
+      }
+    } catch (error) {
+      alert(error.response?.data?.error || "Не удалось назначить курьера");
+    }
+  };
+
   useEffect(() => {
     async function loadOrders() {
       try {
@@ -123,15 +142,22 @@ function OwnerOrders() {
       ) : (
         orders.map((order) => {
           const action = ownerActions[order.status];
-        
+
           return (
             <div key={order.id} className="order-card">
               <h3>Заказ #{order.id.slice(0, 8)}</h3>
               <p>Статус: {statusLabels[order.status] || order.status}</p>
-        
+
               {action && (
-                <button onClick={() => handleChangeStatus(order.id, action.next)}>
+                <button
+                  onClick={() => handleChangeStatus(order.id, action.next)}
+                >
                   {action.label}
+                </button>
+              )}
+              {order.status === "ready" && (
+                <button onClick={() => handleAssignCourier(order.id)}>
+                  Передать курьеру
                 </button>
               )}
               <p>

@@ -322,3 +322,71 @@ test("неверный UUID в адресе возвращает 400", async () 
     );
   }
 });
+
+// Чужой курьер не может взять заказ в доставку
+test("Чужой курьер не может взять заказ в доставку", async (t) => {
+  const courier = await loginAs(USERS.courier.email, USERS.courier.password);
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+  const owner = await loginAs(USERS.owner.email, USERS.owner.password);
+
+  const orderId = await createTestOrder(customer.token);
+
+   // Уборка: удаляем созданный заказ, что бы ни случилось в тесте
+   t.after(async () => {
+    await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
+  });
+
+
+  await pool.query(
+    "UPDATE orders SET status = 'picked_up', courier_id = $1 WHERE id = $2",
+    [owner.user.id, orderId]
+  );
+
+  const res = await request(app)
+    .post(`/api/orders/${orderId}/start-delivery`)
+    .set("Authorization", bearer(courier.token))
+    .send({});
+  assert.equal(res.status, 403);
+});
+
+// Курьер ведёт свой заказ до конца: picked_up -> delivering -> delivered
+test("курьер ведёт свой заказ до доставки", async (t) => {
+  const courier = await loginAs(USERS.courier.email, USERS.courier.password);
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+
+  const orderId = await createTestOrder(customer.token);
+
+  // Уборка: удаляем созданный заказ, что бы ни случилось в тесте
+  t.after(async () => {
+    await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
+  });
+
+  // Заказ назначен на этого курьера, он его уже забрал
+  await pool.query(
+    "UPDATE orders SET status = 'picked_up', courier_id = $1 WHERE id = $2",
+    [courier.user.id, orderId]
+  );
+
+  // 1. Курьер выезжает: picked_up -> delivering
+  const startRes = await request(app)
+    .post(`/api/orders/${orderId}/start-delivery`)
+    .set("Authorization", bearer(courier.token))
+    .send({});
+  assert.equal(startRes.status, 200);
+  assert.equal(startRes.body.data.status, "delivering");
+
+  // 2. Повторно начать нельзя: из delivering в delivering перехода нет
+  const repeatRes = await request(app)
+    .post(`/api/orders/${orderId}/start-delivery`)
+    .set("Authorization", bearer(courier.token))
+    .send({});
+  assert.equal(repeatRes.status, 400);
+
+  // 3. Курьер доставил: delivering -> delivered
+  const deliverRes = await request(app)
+    .post(`/api/orders/${orderId}/deliver`)
+    .set("Authorization", bearer(courier.token))
+    .send({});
+  assert.equal(deliverRes.status, 200);
+  assert.equal(deliverRes.body.data.status, "delivered");
+});

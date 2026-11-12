@@ -519,6 +519,56 @@ async function cancelOrder(req, res) {
   });
 }
 
+// POST /api/orders/:id/start-delivery
+async function startDelivery(req, res) {
+  const currentOrder = await orderModel.getOrderById(req.params.id);
+
+  if (!currentOrder) {
+    return res.status(404).json({
+      success: false,
+      error: "Заказ не найден",
+    });
+  }
+
+  const isAdmin = req.user.role === "admin";
+
+  const isAssignedCourier =
+    req.user.role === "courier" && currentOrder.courier_id === req.user.userId;
+
+  if (!isAdmin && !isAssignedCourier) {
+    return res.status(403).json({
+      success: false,
+      error: "Нет прав для начала доставки этого заказа",
+    });
+  }
+
+  if (!canTransition(currentOrder.status, ORDER_STATUS.DELIVERING)) {
+    return res.status(400).json({
+      success: false,
+      error: `Невозможно начать доставку из статуса "${currentOrder.status}"`,
+    });
+  }
+
+  const order = await orderModel.updateOrderStatus(
+    req.params.id,
+    ORDER_STATUS.DELIVERING,
+    currentOrder.status
+  );
+
+  if (!order) {
+    return res.status(409).json({
+      success: false,
+      error: "Статус заказа уже изменён, обновите данные",
+    });
+  }
+
+  res.json({
+    success: true,
+    message: "Заказ доставляется",
+    data: order,
+  });
+}
+
 // ============================================================
 // ЭКСПОРТ
 // ============================================================
@@ -533,4 +583,5 @@ export default {
   assignCourier,
   markAsDelivered,
   cancelOrder,
+  startDelivery,
 };
