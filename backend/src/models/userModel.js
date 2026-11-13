@@ -1,5 +1,5 @@
-import { query } from '../config/initDb.js';
-import bcrypt from 'bcrypt';
+import { query } from "../config/database.js";
+import bcrypt from "bcrypt";
 
 // ============================================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -50,10 +50,7 @@ async function getUserById(id) {
 
 // Получить пользователя по email
 async function getUserByEmail(email) {
-  const result = await query(
-    `SELECT * FROM users WHERE email = $1`,
-    [email]
-  );
+  const result = await query(`SELECT * FROM users WHERE email = $1`, [email]);
   return result.rows[0];
 }
 
@@ -63,7 +60,7 @@ async function getUserByEmail(email) {
 
 // Создать обычного пользователя (customer)
 async function createUser(userData) {
-  const { email, phone, password, full_name, role = 'customer' } = userData;
+  const { email, phone, password, full_name, role = "customer" } = userData;
 
   const password_hash = await hashPassword(password);
 
@@ -78,11 +75,16 @@ async function createUser(userData) {
 
 // Создать курьера (с дополнительными полями)
 async function createCourier(userData) {
-  const { 
-    email, phone, password, full_name, 
-    vehicle_type, current_latitude, current_longitude 
+  const {
+    email,
+    phone,
+    password,
+    full_name,
+    vehicle_type,
+    current_latitude,
+    current_longitude,
   } = userData;
-  
+
   const password_hash = await hashPassword(password);
 
   const result = await query(
@@ -92,7 +94,15 @@ async function createCourier(userData) {
     ) VALUES ($1, $2, $3, $4, 'courier', $5, true, $6, $7)
     RETURNING id, email, phone, full_name, role, vehicle_type, is_available, 
               current_latitude, current_longitude, created_at`,
-    [email, phone, password_hash, full_name, vehicle_type, current_latitude, current_longitude]
+    [
+      email,
+      phone,
+      password_hash,
+      full_name,
+      vehicle_type,
+      current_latitude,
+      current_longitude,
+    ]
   );
   return result.rows[0];
 }
@@ -163,7 +173,7 @@ async function toggleCourierAvailability(userId, isAvailable) {
 // Найти ближайших свободных курьеров
 async function getNearbyCouriers(lat, lng, radiusKm = 5) {
   const result = await query(
-   ` SELECT * FROM(
+    ` SELECT * FROM(
         SELECT 
         id, full_name, phone, vehicle_type, 
         current_latitude, current_longitude,
@@ -211,13 +221,13 @@ async function loginUser(email, plainPassword) {
   if (!user) {
     return null; // Пользователь не найден
   }
-  
+
   // 2. Сравниваем пароль с хешем
   const isMatch = await comparePassword(plainPassword, user.password_hash);
   if (!isMatch) {
     return null; // Пароль не совпадает
   }
-  
+
   // 3. Убираем пароль из результата
   delete user.password_hash;
   return user;
@@ -238,7 +248,7 @@ export default {
   toggleCourierAvailability,
   getNearbyCouriers,
   getAllCouriers,
-  loginUser,      
-  hashPassword,   
-  comparePassword 
-}
+  loginUser,
+  hashPassword,
+  comparePassword,
+};

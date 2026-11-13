@@ -1,5 +1,4 @@
-import { query } from "../config/initDb.js";
-import pool from "../config/initDb.js";
+import pool, { query } from "../config/database.js";
 
 // ============================================================
 // БАЗОВЫЕ ЗАПРОСЫ
