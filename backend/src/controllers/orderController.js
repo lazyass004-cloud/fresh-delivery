@@ -11,16 +11,46 @@ import {
   OWNER_ACCESSIBLE_STATUSES,
 } from "../config/orderStatus.js";
 
+function getPagination(req, res) {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 8);
+  const offset = (page - 1) * limit;
+
+  if (
+    !Number.isSafeInteger(page) || page < 1 ||
+    !Number.isSafeInteger(limit) || limit < 1 || limit > 50 ||
+    !Number.isSafeInteger(offset)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: "page должен быть >= 1, limit — от 1 до 50",
+    });
+    return null;
+  }
+
+  return { page, limit, offset };
+}
+
 // ============================================================
 // ПОЛУЧЕНИЕ ЗАКАЗОВ
 // ============================================================
 
 // GET /api/orders
 async function getAllOrders(req, res) {
-  const orders = await orderModel.getAllOrdersWithDetails();
+  const pagination = getPagination(req, res);
+  if (!pagination) return;
+  const { page, limit, offset } = pagination;
+  const [orders, total] = await Promise.all([
+    orderModel.getAllOrdersWithDetails(limit, offset),
+    orderModel.countAllOrders(),
+  ]);
   res.json({
     success: true,
     count: orders.length,
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
     data: orders,
   });
 }
@@ -75,10 +105,42 @@ async function getOrdersByUser(req, res) {
     });
   }
 
-  const orders = await orderModel.getOrdersByUserId(req.params.userId);
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 8);
+
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 50
+  ) {
+    return res.status(400).json({
+      success: false,
+      error:
+        "Параметры page и limit должны быть положительными целыми числами, limit не более 50",
+    });
+  }
+  const offset = (page - 1) * limit;
+  if (!Number.isSafeInteger(offset)) {
+    return res.status(400).json({
+      success: false,
+      error: "Слишком большой номер страницы",
+    });
+  }
+
+  const [orders, total] = await Promise.all([
+    orderModel.getOrdersByUserId(req.params.userId, limit, offset),
+    orderModel.countOrdersByUserId(req.params.userId),
+  ]);
+
   res.json({
     success: true,
     count: orders.length,
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
     data: orders,
   });
 }
@@ -103,12 +165,20 @@ async function getOrdersByRestaurant(req, res) {
     });
   }
 
-  const orders = await orderModel.getOrdersByRestaurantId(
-    req.params.restaurantId
-  );
+  const pagination = getPagination(req, res);
+  if (!pagination) return;
+  const { page, limit, offset } = pagination;
+  const [orders, total] = await Promise.all([
+    orderModel.getOrdersByRestaurantId(req.params.restaurantId, limit, offset),
+    orderModel.countOrdersByRestaurantId(req.params.restaurantId),
+  ]);
   res.json({
     success: true,
     count: orders.length,
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
     data: orders,
   });
 }

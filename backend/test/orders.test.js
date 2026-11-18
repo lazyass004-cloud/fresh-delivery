@@ -329,11 +329,10 @@ test("Чужой курьер не может взять заказ в дост�
 
   const orderId = await createTestOrder(customer.token);
 
-   // Уборка: удаляем созданный заказ, что бы ни случилось в тесте
-   t.after(async () => {
+  // Уборка: удаляем созданный заказ, что бы ни случилось в тесте
+  t.after(async () => {
     await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
   });
-
 
   await pool.query(
     "UPDATE orders SET status = 'picked_up', courier_id = $1 WHERE id = $2",
@@ -387,4 +386,82 @@ test("курьер ведёт свой заказ до доставки", async 
     .send({});
   assert.equal(deliverRes.status, 200);
   assert.equal(deliverRes.body.data.status, "delivered");
+});
+
+test("список заказов разбивается на страницы", async (t) => {
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+  const orderId = await createTestOrder(customer.token);
+
+  t.after(async () => {
+    await pool.query("DELETE FROM orders WHERE id = $1", [orderId]);
+  });
+
+  const first = await request(app)
+    .get(`/api/orders/user/${customer.user.id}?page=1&limit=1`)
+    .set("Authorization", bearer(customer.token));
+
+  const second = await request(app)
+    .get(`/api/orders/user/${customer.user.id}?page=2&limit=1`)
+    .set("Authorization", bearer(customer.token));
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.data.length, 1);
+  assert.equal(second.body.data.length, 1);
+  assert.notEqual(first.body.data[0].id, second.body.data[0].id);
+  assert.ok(Array.isArray(first.body.data[0].items));
+  assert.equal(first.body.total, second.body.total);
+});
+
+test("неверные параметры пагинации возвращают 400", async () => {
+  const customer = await loginAs(USERS.customer.email, USERS.customer.password);
+
+  for (const query of ["page=0", "page=abc", "limit=51"]) {
+    const res = await request(app)
+      .get(`/api/orders/user/${customer.user.id}?${query}`)
+      .set("Authorization", bearer(customer.token));
+
+    assert.equal(res.status, 400);
+  }
+});
+
+test("владелец получает страницы заказов своего ресторана", async () => {
+  const owner = await loginAs(USERS.owner.email, USERS.owner.password);
+  const mine = await request(app)
+    .get("/api/restaurants/mine")
+    .set("Authorization", bearer(owner.token));
+  assert.equal(mine.status, 200);
+  const restaurantId = mine.body.data.find((restaurant) => restaurant.name === "Мир Пиццы").id;
+
+  const first = await request(app)
+    .get(`/api/orders/restaurant/${restaurantId}?page=1&limit=1`)
+    .set("Authorization", bearer(owner.token));
+  const second = await request(app)
+    .get(`/api/orders/restaurant/${restaurantId}?page=2&limit=1`)
+    .set("Authorization", bearer(owner.token));
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.data.length, 1);
+  assert.equal(second.body.data.length, 1);
+  assert.notEqual(first.body.data[0].id, second.body.data[0].id);
+  assert.ok(Array.isArray(first.body.data[0].items));
+  assert.equal(first.body.total, second.body.total);
+  assert.equal(first.body.totalPages, Math.ceil(first.body.total / first.body.limit));
+});
+
+test("админ получает страницы всех заказов", async () => {
+  const admin = await loginAs(USERS.admin.email, USERS.admin.password);
+  const first = await request(app)
+    .get("/api/orders?page=1&limit=1")
+    .set("Authorization", bearer(admin.token));
+  const second = await request(app)
+    .get("/api/orders?page=2&limit=1")
+    .set("Authorization", bearer(admin.token));
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.notEqual(first.body.data[0].order_id, second.body.data[0].order_id);
+  assert.ok(Array.isArray(first.body.data[0].items));
+  assert.equal(first.body.total, second.body.total);
 });

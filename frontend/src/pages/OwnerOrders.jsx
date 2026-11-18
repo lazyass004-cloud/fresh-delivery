@@ -10,6 +10,8 @@ function OwnerOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [orders, setOrders] = useState([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
   const handleChangeStatus = async (orderId, nextStatus) => {
     try {
@@ -77,11 +79,16 @@ function OwnerOrders() {
 
   useEffect(() => {
     async function loadRestaurantOrders() {
+      setLoading(true);
+      setError("");
       try {
-        const response = await api.get(`/orders/restaurant/${selectedId}`);
+        const response = await api.get(
+          `/orders/restaurant/${selectedId}?page=${page}&limit=10`
+        );
 
         if (response.data.success) {
           setOrders(response.data.data);
+          setTotalPages(response.data.totalPages);
         } else {
           setError(response.data.error || "Ошибка при загрузке заказов");
         }
@@ -97,7 +104,7 @@ function OwnerOrders() {
     } else {
       setLoading(false);
     }
-  }, [selectedId]);
+  }, [selectedId, page]);
 
   if (loading)
     return (
@@ -127,7 +134,10 @@ function OwnerOrders() {
       {restaurants.length > 1 && (
         <select
           value={selectedId ?? ""}
-          onChange={(e) => setSelectedId(e.target.value)}
+          onChange={(e) => {
+            setSelectedId(e.target.value);
+            setPage(1);
+          }}
         >
           {restaurants.map((restaurant) => (
             <option key={restaurant.id} value={restaurant.id}>
@@ -181,6 +191,20 @@ function OwnerOrders() {
             </div>
           );
         })
+      )}
+      {totalPages > 1 && (
+        <div>
+          <button disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
+            Назад
+          </button>
+          <span> Страница {page} из {totalPages} </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            Вперёд
+          </button>
+        </div>
       )}
     </div>
   );

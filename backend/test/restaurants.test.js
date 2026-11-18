@@ -83,7 +83,6 @@ test("клиент не видит список 'мои рестораны'", as
   assert.equal(res.status, 403);
 });
 
-
 test("владелец не видит рестораны другого владельца", async (t) => {
   const admin = await loginAs(USERS.admin.email, USERS.admin.password);
   const ivan = await loginAs(USERS.owner.email, USERS.owner.password);
@@ -140,4 +139,28 @@ test("владелец не видит рестораны другого вла�
   assert.equal(otherRes.status, 200);
   assert.equal(otherRes.body.data.length, 1);
   assert.equal(otherRes.body.data[0].id, otherRestaurantId);
+});
+
+test("список ресторанов разбивается на страницы", async () => {
+  const first = await request(app).get("/api/restaurants?page=1&limit=1");
+  const second = await request(app).get("/api/restaurants?page=2&limit=1");
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(first.body.data.length, 1);
+  assert.equal(second.body.data.length, 1);
+  assert.notEqual(first.body.data[0].id, second.body.data[0].id);
+  assert.equal(first.body.total, second.body.total);
+  assert.equal(first.body.totalPages, first.body.total);
+});
+
+test("неверные параметры пагинации возвращают 400", async () => {
+  for (const url of [
+    "/api/restaurants?page=0",
+    "/api/restaurants?page=abc",
+    "/api/restaurants?limit=51",
+  ]) {
+    const res = await request(app).get(url);
+    assert.equal(res.status, 400);
+  }
 });

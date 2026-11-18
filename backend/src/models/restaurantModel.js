@@ -5,8 +5,9 @@ import { query } from "../config/database.js";
 // ============================================================
 
 // Получить все рестораны
-async function getAllRestaurants() {
-  const result = await query(`
+async function getAllRestaurants(limit, offset) {
+  const result = await query(
+    `
         SELECT 
             r.id, r.name, r.description, r.address, 
             r.phone, r.cuisine_type, r.is_open, r.rating,
@@ -14,9 +15,20 @@ async function getAllRestaurants() {
             u.full_name AS owner_name
         FROM restaurants r
         JOIN users u ON r.owner_id = u.id
-        ORDER BY r.rating DESC, r.name
-        `);
+        ORDER BY r.rating DESC, r.name, r.id
+        LIMIT $1 OFFSET $2`,
+    [limit, offset]
+  );
   return result.rows;
+}
+
+// ============================================================
+// ОБЩЕЕ ЧИСЛО РЕСТОРАНОВ
+// ============================================================
+
+async function countRestaurants() {
+  const result = await query("SELECT COUNT(*)::int AS total FROM restaurants");
+  return result.rows[0].total;
 }
 
 // ============================================================
@@ -171,4 +183,5 @@ export default {
   updateRestaurant,
   toggleRestaurantOpenStatus,
   getRestaurantsByOwner,
+  countRestaurants,
 };

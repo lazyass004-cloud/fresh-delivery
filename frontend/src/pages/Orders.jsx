@@ -8,6 +8,8 @@ function Orders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
   const handleCancelOrder = async (orderId) => {
     const confirmed = window.confirm(
@@ -39,11 +41,15 @@ function Orders() {
 
   useEffect(() => {
     async function loadOrders() {
+      setLoading(true);
+      setError("");
       try {
-        const response = await api.get(`/orders/user/${user.id}`);
-
+        const response = await api.get(
+          `/orders/user/${user.id}?page=${page}&limit=10`
+        );
         if (response.data.success) {
           setOrders(response.data.data);
+          setTotalPages(response.data.totalPages);
         } else {
           setError(response.data.error || "Ошибка при загрузке заказов");
         }
@@ -58,7 +64,7 @@ function Orders() {
     } else {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, page]);
 
   if (loading) {
     return (
@@ -114,6 +120,23 @@ function Orders() {
             <p>Дата: {new Date(order.created_at).toLocaleString("ru-RU")}</p>
           </div>
         ))
+      )}
+      {totalPages > 1 && (
+        <div>
+          <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            Назад
+          </button>
+          <span>
+            {" "}
+            Страница {page} из {totalPages}{" "}
+          </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage(page + 1)}
+          >
+            Вперёд
+          </button>
+        </div>
       )}
     </div>
   );

@@ -5,7 +5,7 @@ import pool, { query } from "../config/database.js";
 // ============================================================
 
 // Получить все заказы с деталями
-async function getAllOrdersWithDetails() {
+async function getAllOrdersWithDetails(limit, offset) {
   const result = await query(`
     SELECT 
       o.id AS order_id,
@@ -36,9 +36,15 @@ async function getAllOrdersWithDetails() {
     JOIN restaurants r ON o.restaurant_id = r.id
     LEFT JOIN order_items oi ON o.id = oi.order_id
     GROUP BY o.id, u.full_name, u.phone, r.name
-    ORDER BY o.created_at DESC
-  `);
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT $1 OFFSET $2
+  `, [limit, offset]);
   return result.rows;
+}
+
+async function countAllOrders() {
+  const result = await query("SELECT COUNT(*)::int AS total FROM orders");
+  return result.rows[0].total;
 }
 
 // Получить заказ по ID
@@ -64,7 +70,7 @@ async function getOrderById(orderId) {
 // ============================================================
 
 // Получить заказы пользователя
-async function getOrdersByUserId(userId) {
+async function getOrdersByUserId(userId, limit, offset) {
   const result = await query(
     `SELECT 
         o.id, o.status, o.total_amount, o.final_amount,
@@ -88,14 +94,24 @@ async function getOrdersByUserId(userId) {
        LEFT JOIN order_items oi ON o.id = oi.order_id
        WHERE o.user_id = $1
        GROUP BY o.id, r.name
-       ORDER BY o.created_at DESC`,
-    [userId]
+       ORDER BY o.created_at DESC, o.id DESC
+       LIMIT $2 OFFSET $3`,
+    [userId, limit, offset]
   );
   return result.rows;
 }
 
+//Считать общее количество заказов пользователя
+async function countOrdersByUserId(userId) {
+  const result = await query(
+    "SELECT COUNT(*)::int AS total FROM orders WHERE user_id = $1",
+    [userId]
+  );
+  return result.rows[0].total;
+}
+
 // Получить заказы ресторана
-async function getOrdersByRestaurantId(restaurantId) {
+async function getOrdersByRestaurantId(restaurantId, limit, offset) {
   const result = await query(
     `SELECT 
         o.id, o.status, o.total_amount, o.final_amount,
@@ -120,10 +136,19 @@ async function getOrdersByRestaurantId(restaurantId) {
        left JOIN order_items oi ON o.id = oi.order_id
        WHERE o.restaurant_id = $1
        GROUP BY o.id, u.full_name, u.phone
-       ORDER BY o.created_at DESC`,
-    [restaurantId]
+       ORDER BY o.created_at DESC, o.id DESC
+       LIMIT $2 OFFSET $3`,
+    [restaurantId, limit, offset]
   );
   return result.rows;
+}
+
+async function countOrdersByRestaurantId(restaurantId) {
+  const result = await query(
+    "SELECT COUNT(*)::int AS total FROM orders WHERE restaurant_id = $1",
+    [restaurantId]
+  );
+  return result.rows[0].total;
 }
 
 // ============================================================
@@ -254,11 +279,14 @@ async function markOrderAsDelivered(orderId, status) {
 // ============================================================
 export default {
   getAllOrdersWithDetails,
+  countAllOrders,
   getOrderById,
   getOrdersByUserId,
   getOrdersByRestaurantId,
+  countOrdersByRestaurantId,
   createOrder,
   updateOrderStatus,
   assignCourierToOrder,
   markOrderAsDelivered,
+  countOrdersByUserId,
 };
