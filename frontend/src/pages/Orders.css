@@ -1,10 +1,10 @@
-.customer-orders .order-card {
+.orders-page .order-card {
   display: grid;
   gap: 1rem;
   margin-bottom: 1rem;
 }
 
-.customer-orders :is(.order-card-header, .order-card-footer) {
+.orders-page :is(.order-card-header, .order-card-footer) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,21 +12,21 @@
   gap: 0.75rem 1rem;
 }
 
-.customer-orders .order-card h2 {
+.orders-page .order-card h2 {
   font-size: 1.2rem;
 }
 
-.customer-orders .order-card h3 {
+.orders-page .order-card h3 {
   font-size: 1rem;
   margin-bottom: 0.5rem;
 }
 
-.customer-orders :is(.order-card-header p, .order-card-footer p) {
+.orders-page :is(.order-card-header p, .order-card-footer p) {
   margin-top: 0.25rem;
   color: var(--color-text-muted);
 }
 
-.customer-orders .order-card .order-status {
+.orders-page .order-card .order-status {
   margin: 0;
   padding: 0.35rem 0.75rem;
   border-radius: 12px;
@@ -36,26 +36,31 @@
   font-size: 0.875rem;
 }
 
-.customer-orders .order-status[data-status="pending"] {
+.orders-page .order-status[data-status="pending"] {
   background: #fff3da;
   color: #734700;
 }
 
-.customer-orders .order-status[data-status="delivered"] {
+.orders-page .order-status[data-status="delivered"] {
   background: #e3f5eb;
   color: #20583c;
 }
 
-.customer-orders .order-status[data-status="cancelled"] {
+.orders-page .order-status[data-status="cancelled"] {
   background: #fdecea;
   color: #9c2c27;
 }
 
-.customer-orders .order-content ul {
+.orders-page .order-details {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.orders-page .order-content ul {
   list-style: none;
 }
 
-.customer-orders .order-content li {
+.orders-page .order-content li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
@@ -63,22 +68,57 @@
   padding: 0.5rem 0;
 }
 
-.customer-orders .order-content li + li,
-.customer-orders .order-card-footer {
+.orders-page .order-content li + li,
+.orders-page .order-card-footer {
   border-top: 1px solid var(--color-border);
 }
 
-.customer-orders .order-content small {
+.orders-page .order-content small {
   display: block;
   margin-top: 0.25rem;
   color: var(--color-text-muted);
 }
 
-.customer-orders .order-card-footer {
+.orders-page .order-card-footer {
   padding-top: 1rem;
 }
 
-.customer-orders .orders-pagination button {
+.orders-page .order-action {
+  min-height: 2rem;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #ad4533;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.orders-page .order-action:hover {
+  background: #913728;
+}
+
+.orders-page .order-restaurant-filter {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 24rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.orders-page .order-restaurant-filter select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  background: white;
+  color: var(--color-text-dark);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.orders-page .orders-pagination button {
   min-height: 2.5rem;
   padding: 0.45rem 0.85rem;
   background: white;
@@ -89,7 +129,7 @@
   cursor: pointer;
 }
 
-.customer-orders .orders-pagination {
+.orders-page .orders-pagination {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -97,11 +137,11 @@
   gap: 0.75rem;
 }
 
-.customer-orders .orders-pagination button:hover:not(:disabled) {
+.orders-page .orders-pagination button:hover:not(:disabled) {
   background: var(--color-bg);
 }
 
-.customer-orders .orders-pagination button:disabled {
+.orders-page .orders-pagination button:disabled {
   opacity: 0.5;
   cursor: default;
 }

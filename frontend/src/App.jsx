@@ -33,17 +33,19 @@ function Nav() {
             {(user.role === "restaurant_owner" || user.role === "admin") && (
               <Link to="/owner/orders">Заказы ресторана</Link>
             )}
+            {user && user.role === "courier" && (
+              <Link to="/courier/orders">Заказы курьера</Link>
+            )}
             <span className="user-name">{user.full_name}</span>
-            <button className="btn-danger" onClick={handleLogout}>Выйти</button>
+            <button className="btn-danger" onClick={handleLogout}>
+              Выйти
+            </button>
           </>
         ) : (
           <>
             <Link to="/login">Войти</Link>
             <Link to="/register">Регистрация</Link>
           </>
-        )}
-        {user && user.role === "courier" && (
-          <Link to="/courier/orders">Заказы курьера</Link>
         )}
       </div>
     </nav>

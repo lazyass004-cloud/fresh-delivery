@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/api";
-import { statusLabels, ownerActions } from "../utils/orderStatus";
+import OrderCard from "../components/OrderCard";
+import { ownerActions } from "../utils/orderStatus";
+import "./Orders.css";
 
 function OwnerOrders() {
   const { user } = useAuth();
@@ -101,103 +103,84 @@ function OwnerOrders() {
 
     if (selectedId) {
       loadRestaurantOrders();
-    } else {
-      setLoading(false);
     }
   }, [selectedId, page]);
 
-  if (loading)
-    return (
-      <div className="container">
-        <p>Загрузка заказов...</p>
-      </div>
-    );
+  const selectedRestaurant = restaurants.find((restaurant) => restaurant.id === selectedId);
+  const showOrders = !loading && !error && Boolean(selectedRestaurant);
 
-  if (error) {
-    return (
-      <div className="container">
-        <p>Ошибка: {error}</p>
-      </div>
-    );
-  }
-
-  if (restaurants.length === 0) {
-    return (
-      <div className="container">
-        <p>У вас еще нет ресторанов</p>
-      </div>
-    );
-  }
   return (
-    <div className="container">
-      <h2>Заказы ресторана</h2>
+    <main className="container orders-page">
+      <h1 className="page-title">Заказы ресторана</h1>
       {restaurants.length > 1 && (
-        <select
-          value={selectedId ?? ""}
-          onChange={(e) => {
-            setSelectedId(e.target.value);
-            setPage(1);
-          }}
-        >
-          {restaurants.map((restaurant) => (
-            <option key={restaurant.id} value={restaurant.id}>
-              {restaurant.name}
-            </option>
-          ))}
-        </select>
+        <label className="order-restaurant-filter">
+          Ресторан
+          <select
+            value={selectedId ?? ""}
+            disabled={loading}
+            onChange={(e) => {
+              setSelectedId(e.target.value);
+              setPage(1);
+            }}
+          >
+            {restaurants.map((restaurant) => (
+              <option key={restaurant.id} value={restaurant.id}>
+                {restaurant.name}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
 
-      {orders.length === 0 ? (
-        <p>Заказов пока нет</p>
-      ) : (
-        orders.map((order) => {
-          const action = ownerActions[order.status];
-
-          return (
-            <div key={order.id} className="order-card">
-              <h3>Заказ #{order.id.slice(0, 8)}</h3>
-              <p>Статус: {statusLabels[order.status] || order.status}</p>
-
-              {action && (
-                <button
-                  onClick={() => handleChangeStatus(order.id, action.next)}
-                >
-                  {action.label}
-                </button>
-              )}
-              {order.status === "ready" && (
-                <button onClick={() => handleAssignCourier(order.id)}>
-                  Передать курьеру
-                </button>
-              )}
-              <p>
-                Клиент: {order.client_name}, {order.client_phone}
-              </p>
-              <p>Адрес: {order.delivery_address}</p>
-              {order.customer_comment && (
-                <p>Комментарий: {order.customer_comment}</p>
-              )}
-              <h4>Содержание заказа</h4>
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={`${order.id}-${index}`}>
-                    {item.item_name} — {item.quantity} шт. ×{" "}
-                    {Number(item.unit_price)} ₽ = {Number(item.total_price)} ₽
-                  </li>
-                ))}
-              </ul>
-              <p>Сумма: {Number(order.final_amount)} ₽</p>
-              <p>Дата: {new Date(order.created_at).toLocaleString("ru-RU")}</p>
-            </div>
-          );
-        })
+      {loading && <p className="loading">Загрузка заказов...</p>}
+      {error && <p className="error">Ошибка: {error}</p>}
+      {!loading && !error && restaurants.length === 0 && (
+        <p className="empty">У вас еще нет ресторанов</p>
       )}
-      {totalPages > 1 && (
-        <div>
+      {showOrders && orders.length === 0 && (
+        <p className="empty">Заказов пока нет</p>
+      )}
+
+      {showOrders && orders.map((order) => {
+        const action = ownerActions[order.status];
+
+        return (
+          <OrderCard
+            key={order.id}
+            order={order}
+            restaurantName={selectedRestaurant.name}
+            showCustomer
+            actions={
+              <>
+                {action && (
+                  <button
+                    type="button"
+                    className="order-action"
+                    onClick={() => handleChangeStatus(order.id, action.next)}
+                  >
+                    {action.label}
+                  </button>
+                )}
+                {order.status === "ready" && (
+                  <button
+                    type="button"
+                    className="order-action"
+                    onClick={() => handleAssignCourier(order.id)}
+                  >
+                    Передать курьеру
+                  </button>
+                )}
+              </>
+            }
+          />
+        );
+      })}
+      {showOrders && totalPages > 1 && (
+        <div className="orders-pagination">
           <button disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>
             Назад
           </button>
-          <span> Страница {page} из {totalPages} </span>
+          <span>Страница {page} из {totalPages}</span>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
@@ -206,7 +189,7 @@ function OwnerOrders() {
           </button>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

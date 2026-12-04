@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/api";
-import { statusLabels } from "../utils/orderStatus";
+import OrderCard from "../components/OrderCard";
 import "./Orders.css";
 
 function Orders() {
@@ -84,60 +84,26 @@ function Orders() {
   }
 
   return (
-    <div className="container customer-orders">
+    <div className="container orders-page">
       <h1 className="page-title">Мои заказы</h1>
       {orders.length === 0 ? (
         <p className="empty">У вас пока нет заказов</p>
       ) : (
         orders.map((order) => (
-          <article key={order.id} className="surface-card order-card">
-            <header className="order-card-header">
-              <div>
-                <h2>Заказ #{order.id.slice(0, 8)}</h2>
-                <p>{order.restaurant_name}</p>
-              </div>
-              <p className="order-status" data-status={order.status}>
-                {statusLabels[order.status] || order.status}
-              </p>
-            </header>
-
-            <p>Адрес доставки: {order.delivery_address}</p>
-
-            <div className="order-content">
-              <h3>Содержание заказа</h3>
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={`${order.id}-${index}`}>
-                    <span>
-                      {item.item_name}
-                      <small>{item.quantity} шт. × {Number(item.unit_price)} ₽</small>
-                    </span>
-                    <strong>{Number(item.total_price)} ₽</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <footer className="order-card-footer">
-              <div>
-                <strong>Итого: {Number(order.final_amount)} ₽</strong>
-                <p>
-                  <time dateTime={order.created_at}>
-                    {new Date(order.created_at).toLocaleString("ru-RU")}
-                  </time>
-                </p>
-              </div>
-              {order.status === "pending" && (
-                <button
-                  type="button"
-                  className="btn-danger"
-                  onClick={() => handleCancelOrder(order.id)}
-                >
-                  Отменить заказ
-                </button>
-              )}
-            </footer>
-          </article>
+          <OrderCard
+            key={order.id}
+            order={order}
+            restaurantName={order.restaurant_name}
+            actions={order.status === "pending" && (
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => handleCancelOrder(order.id)}
+              >
+                Отменить заказ
+              </button>
+            )}
+          />
         ))
       )}
       {totalPages > 1 && (
