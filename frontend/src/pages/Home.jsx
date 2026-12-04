@@ -28,14 +28,14 @@ function Home() {
 
   return (
     <div className="container">
-      <h1>Рестораны</h1>
+      <h1 className="page-title">Рестораны</h1>
       <div className="restaurants-grid">
         {restaurants.map((restaurant) => (
           <RestaurantCard key={restaurant.id} restaurant={restaurant} />
         ))}
       </div>
       {totalPages > 1 && (
-        <div>
+        <div className="home-pagination">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Назад
           </button>

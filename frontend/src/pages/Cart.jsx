@@ -80,70 +80,78 @@ function Cart() {
     }
   };
 
-  if (cart.length === 0) {
-    return (
-      <div className="container">
-        <h2>🛒 Корзина</h2>
-        <p>Корзина пуста</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="container">
-      <h2>🛒 Корзина</h2>
+    <main className="container">
+      <h1 className="page-title">Корзина</h1>
       {message && <div className="error">{message}</div>}
-      {cart.map((item) => (
-        <div key={item.id} className="cart-item">
-          <span className="item-name">{item.name}</span>
-          <span className="item-quantity">
-            <button onClick={() => changeQuantity(item.id, -1)}>−</button> x
-            {item.quantity}{" "}
-            <button onClick={() => changeQuantity(item.id, 1)}>+</button>
-          </span>
-          <span className="item-price">{item.price * item.quantity} ₽</span>
+      {cart.length === 0 ? (
+        <p className="empty">Корзина пуста</p>
+      ) : (
+        <div className="cart-layout">
+          <ul className="surface-card cart-items">
+            {cart.map((item) => (
+              <li key={item.id} className="cart-item">
+                <span className="item-name">{item.name}</span>
+                <span className="item-quantity">
+                  <button
+                    aria-label={`Уменьшить количество: ${item.name}`}
+                    onClick={() => changeQuantity(item.id, -1)}
+                  >
+                    −
+                  </button>
+                  <span>×{item.quantity}</span>
+                  <button
+                    aria-label={`Увеличить количество: ${item.name}`}
+                    onClick={() => changeQuantity(item.id, 1)}
+                  >
+                    +
+                  </button>
+                </span>
+                <span className="item-price">{item.price * item.quantity} ₽</span>
+                <button
+                  className="btn-remove"
+                  onClick={() => removeFromCart(item.id)}
+                >
+                  Удалить
+                </button>
+              </li>
+            ))}
+          </ul>
 
-          <button
-            className="btn-remove"
-            onClick={() => removeFromCart(item.id)}
-          >
-            Удалить
-          </button>
+          <section className="surface-card cart-checkout">
+            <h2>Доставка</h2>
+            <div className="checkout-form">
+              <label>
+                Адрес доставки
+                <input
+                  type="text"
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                  placeholder="Улица, дом, квартира"
+                />
+              </label>
+              <label>
+                Комментарий к заказу
+                <textarea
+                  value={customerComment}
+                  onChange={(event) => setCustomerComment(event.target.value)}
+                  placeholder="Например: код домофона 1234"
+                />
+              </label>
+            </div>
+            <p className="cart-total">Итого: {total} ₽</p>
+            <div className="cart-actions">
+              <button className="btn-checkout" onClick={handleCheckout}>
+                Оформить заказ
+              </button>
+              <button className="btn-danger" onClick={clearCart}>
+                Очистить
+              </button>
+            </div>
+          </section>
         </div>
-      ))}
-      <div className="checkout-form">
-        <label>
-          Адрес доставки
-          <input
-            type="text"
-            value={deliveryAddress}
-            onChange={(event) => setDeliveryAddress(event.target.value)}
-            placeholder="Улица, дом, квартира"
-          />
-        </label>
-
-        <label>
-          Комментарий к заказу
-          <textarea
-            value={customerComment}
-            onChange={(event) => setCustomerComment(event.target.value)}
-            placeholder="Например: код домофона 1234"
-          />
-        </label>
-      </div>
-      <div className="cart-total">
-        <span>Итого: </span>
-        <span>{total} ₽</span>
-      </div>
-      <div className="cart-actions">
-        <button className="btn-checkout" onClick={handleCheckout}>
-          Оформить заказ
-        </button>
-        <button className="btn-clear" onClick={clearCart}>
-          Очистить
-        </button>
-      </div>
-    </div>
+      )}
+    </main>
   );
 }
 

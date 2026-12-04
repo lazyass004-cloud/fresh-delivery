@@ -34,7 +34,7 @@ function Nav() {
               <Link to="/owner/orders">Заказы ресторана</Link>
             )}
             <span className="user-name">{user.full_name}</span>
-            <button onClick={handleLogout}>Выйти</button>
+            <button className="btn-danger" onClick={handleLogout}>Выйти</button>
           </>
         ) : (
           <>

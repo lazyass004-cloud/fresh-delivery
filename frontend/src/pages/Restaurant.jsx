@@ -30,8 +30,15 @@ function Restaurant() {
     fetchData();
   }, [id]);
 
-  if (loading) return <div>Загрузка...</div>;
-  if (!restaurant) return <div>Ресторан не найден</div>;
+  if (loading || !restaurant) {
+    return (
+      <main className="container">
+        <p className={loading ? "loading" : "empty"}>
+          {loading ? "Загрузка..." : "Ресторан не найден"}
+        </p>
+      </main>
+    );
+  }
 
   function handleAdd(item) {
     if (cart.length > 0 && cart[0].restaurant_id !== restaurant.id) {
@@ -47,22 +54,27 @@ function Restaurant() {
   }
 
   return (
-    <div>
-      <h1>{restaurant.name}</h1>
-      <p>{restaurant.description}</p>
-      <p>
-        ⭐ {restaurant.rating} |{" "}
-        {restaurant.is_open ? "🟢 Открыт" : "🔴 Закрыт"}
-      </p>
+    <main className="container">
+      <h1 className="page-title">{restaurant.name}</h1>
+      <div className="surface-card restaurant-summary">
+        {restaurant.description && <p>{restaurant.description}</p>}
+        <div className="restaurant-details">
+          <span>Рейтинг: {restaurant.rating}</span>
+          <span className="restaurant-state" data-open={restaurant.is_open}>
+            {restaurant.is_open ? "Открыт" : "Закрыт"}
+          </span>
+        </div>
+      </div>
 
-      <h2>Меню</h2>
+      <h2 className="restaurant-menu-title">Меню</h2>
+      {menu.length === 0 && <p className="empty">В меню пока нет блюд</p>}
       <div className="menu-grid">
         {menu.map((item) => (
-          <div key={item.id} className="menu-item">
+          <article key={item.id} className="surface-card menu-item">
             <div className="menu-item-content">
               <h3>{item.name}</h3>
               <p>{item.description}</p>
-              <p>{item.price} ₽</p>
+              <p className="price">{item.price} ₽</p>
             </div>
             <button
               className="add-to-cart-button"
@@ -71,10 +83,10 @@ function Restaurant() {
             >
               {restaurant.is_open ? "В корзину" : "Ресторан закрыт"}
             </button>
-          </div>
+          </article>
         ))}
       </div>
-    </div>
+    </main>
   );
 }
 

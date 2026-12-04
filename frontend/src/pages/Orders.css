@@ -1,0 +1,107 @@
+.customer-orders .order-card {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.customer-orders :is(.order-card-header, .order-card-footer) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.customer-orders .order-card h2 {
+  font-size: 1.2rem;
+}
+
+.customer-orders .order-card h3 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.customer-orders :is(.order-card-header p, .order-card-footer p) {
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+}
+
+.customer-orders .order-card .order-status {
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 12px;
+  background: #edf2f8;
+  color: #284766;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.customer-orders .order-status[data-status="pending"] {
+  background: #fff3da;
+  color: #734700;
+}
+
+.customer-orders .order-status[data-status="delivered"] {
+  background: #e3f5eb;
+  color: #20583c;
+}
+
+.customer-orders .order-status[data-status="cancelled"] {
+  background: #fdecea;
+  color: #9c2c27;
+}
+
+.customer-orders .order-content ul {
+  list-style: none;
+}
+
+.customer-orders .order-content li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.customer-orders .order-content li + li,
+.customer-orders .order-card-footer {
+  border-top: 1px solid var(--color-border);
+}
+
+.customer-orders .order-content small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+}
+
+.customer-orders .order-card-footer {
+  padding-top: 1rem;
+}
+
+.customer-orders .orders-pagination button {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.customer-orders .orders-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.customer-orders .orders-pagination button:hover:not(:disabled) {
+  background: var(--color-bg);
+}
+
+.customer-orders .orders-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/api";
 import { statusLabels } from "../utils/orderStatus";
+import "./Orders.css";
 
 function Orders() {
   const { user } = useAuth();
@@ -69,7 +70,7 @@ function Orders() {
   if (loading) {
     return (
       <div className="container">
-        <p>Загрузка заказов...</p>
+        <p className="loading">Загрузка заказов...</p>
       </div>
     );
   }
@@ -77,58 +78,75 @@ function Orders() {
   if (error) {
     return (
       <div className="container">
-        <p>Ошибка: {error}</p>
+        <p className="error">Ошибка: {error}</p>
       </div>
     );
   }
 
   return (
-    <div className="container">
-      <h2>Мои заказы</h2>
+    <div className="container customer-orders">
+      <h1 className="page-title">Мои заказы</h1>
       {orders.length === 0 ? (
-        <p>У вас пока нет заказов</p>
+        <p className="empty">У вас пока нет заказов</p>
       ) : (
         orders.map((order) => (
-          <div key={order.id} className="order-card">
-            <h3>Заказ #{order.id.slice(0, 8)}</h3>
+          <article key={order.id} className="surface-card order-card">
+            <header className="order-card-header">
+              <div>
+                <h2>Заказ #{order.id.slice(0, 8)}</h2>
+                <p>{order.restaurant_name}</p>
+              </div>
+              <p className="order-status" data-status={order.status}>
+                {statusLabels[order.status] || order.status}
+              </p>
+            </header>
 
-            <p>Ресторан: {order.restaurant_name}</p>
-            <p>Статус: {statusLabels[order.status] || order.status}</p>
+            <p>Адрес доставки: {order.delivery_address}</p>
 
-            {order.status === "pending" && (
-              <button
-                className="btn-cancel-order"
-                onClick={() => handleCancelOrder(order.id)}
-              >
-                Отменить заказ
-              </button>
-            )}
+            <div className="order-content">
+              <h3>Содержание заказа</h3>
+              <ul>
+                {order.items.map((item, index) => (
+                  <li key={`${order.id}-${index}`}>
+                    <span>
+                      {item.item_name}
+                      <small>{item.quantity} шт. × {Number(item.unit_price)} ₽</small>
+                    </span>
+                    <strong>{Number(item.total_price)} ₽</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-            <p>Адрес: {order.delivery_address}</p>
-
-            <h4>Содержание заказа</h4>
-
-            <ul>
-              {order.items.map((item, index) => (
-                <li key={`${order.id}-${index}`}>
-                  {item.item_name} — {item.quantity} шт. ×{" "}
-                  {Number(item.unit_price)} ₽ = {Number(item.total_price)} ₽
-                </li>
-              ))}
-            </ul>
-            <p>Сумма: {Number(order.final_amount)} ₽</p>
-            <p>Дата: {new Date(order.created_at).toLocaleString("ru-RU")}</p>
-          </div>
+            <footer className="order-card-footer">
+              <div>
+                <strong>Итого: {Number(order.final_amount)} ₽</strong>
+                <p>
+                  <time dateTime={order.created_at}>
+                    {new Date(order.created_at).toLocaleString("ru-RU")}
+                  </time>
+                </p>
+              </div>
+              {order.status === "pending" && (
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={() => handleCancelOrder(order.id)}
+                >
+                  Отменить заказ
+                </button>
+              )}
+            </footer>
+          </article>
         ))
       )}
       {totalPages > 1 && (
-        <div>
+        <div className="orders-pagination">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Назад
           </button>
           <span>
-            {" "}
-            Страница {page} из {totalPages}{" "}
+            Страница {page} из {totalPages}
           </span>
           <button
             disabled={page >= totalPages}
