@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import api from "../api/api";
 import RestaurantCard from "../components/RestaurantCard";
+import ProductCard from "../components/ProductCard";
 
 function Home() {
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
+  const [products, setProducts] = useState([]);
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -24,6 +26,18 @@ function Home() {
     fetchRestaurants();
   }, [page]);
 
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await api.get("/products");
+        setProducts(res.data.data);
+      } catch (err) {
+        console.error("Ошибка загрузки товаров", err);
+      }
+    };
+    fetchProducts();
+  }, []);
+
   if (loading) return <div>Загрузка...</div>;
 
   return (
@@ -32,6 +46,11 @@ function Home() {
       <div className="restaurants-grid">
         {restaurants.map((restaurant) => (
           <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+        ))}
+      </div>
+      <div className="products-grid">
+        {products.map((product) => (
+          <ProductCard key={product.id} product={product} />
         ))}
       </div>
       {totalPages > 1 && (

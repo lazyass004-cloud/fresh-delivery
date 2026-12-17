@@ -14,6 +14,12 @@ export function CartProvider({ children }) {
     setCart((prev) => {
       const existing = prev.find((i) => i.id === item.id);
       if (existing) {
+        if (
+          typeof item.availableQuantity === "number" &&
+          existing.quantity >= item.availableQuantity
+        ) {
+          return prev;
+        }
         return prev.map((i) =>
           i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
         );
@@ -25,7 +31,20 @@ export function CartProvider({ children }) {
   const changeQuantity = (id, delta) => {
     setCart((prev) =>
       prev
-        .map((i) => (i.id === id ? { ...i, quantity: i.quantity + delta } : i))
+        .map((i) => {
+          if (i.id !== id) {
+            return i;
+          }
+          const nextQuantity = i.quantity + delta;
+          if (
+            delta > 0 &&
+            typeof i.availableQuantity === "number" &&
+            nextQuantity > i.availableQuantity
+          ) {
+            return i;
+          }
+          return { ...i, quantity: nextQuantity };
+        })
         .filter((i) => i.quantity > 0)
     );
   };

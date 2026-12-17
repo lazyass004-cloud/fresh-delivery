@@ -91,7 +91,10 @@ function Cart() {
           <ul className="surface-card cart-items">
             {cart.map((item) => (
               <li key={item.id} className="cart-item">
-                <span className="item-name">{item.name}</span>
+                <span className="item-name">
+                  {item.name}
+                  {item.package_label && ` · ${item.package_label}`}
+                </span>
                 <span className="item-quantity">
                   <button
                     aria-label={`Уменьшить количество: ${item.name}`}
@@ -107,7 +110,9 @@ function Cart() {
                     +
                   </button>
                 </span>
-                <span className="item-price">{item.price * item.quantity} ₽</span>
+                <span className="item-price">
+                  {item.price * item.quantity} ₽
+                </span>
                 <button
                   className="btn-remove"
                   onClick={() => removeFromCart(item.id)}

@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import helmet from "helmet";
 
+import productRouter from "./src/routes/products.js";
 import userRoutes from "./src/routes/users.js";
 import restaurantRoutes from "./src/routes/restaurants.js";
 import menuRoutes from "./src/routes/menu.js";
@@ -43,6 +44,7 @@ app.use(
 );
 app.use(express.json());
 
+app.use("/api/products", productRouter);
 app.use("/api/users", userRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/menu", menuRoutes);
