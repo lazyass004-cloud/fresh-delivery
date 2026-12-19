@@ -6,7 +6,8 @@ import pool, { query } from "../config/database.js";
 
 // Получить все заказы с деталями
 async function getAllOrdersWithDetails(limit, offset) {
-  const result = await query(`
+  const result = await query(
+    `
     SELECT 
       o.id AS order_id,
       u.full_name AS client_name,
@@ -38,7 +39,9 @@ async function getAllOrdersWithDetails(limit, offset) {
     GROUP BY o.id, u.full_name, u.phone, r.name
     ORDER BY o.created_at DESC, o.id DESC
     LIMIT $1 OFFSET $2
-  `, [limit, offset]);
+  `,
+    [limit, offset]
+  );
   return result.rows;
 }
 
@@ -54,11 +57,12 @@ async function getOrderById(orderId) {
         o.*,
         u.full_name AS client_name,
         u.phone AS client_phone,
-        r.name AS restaurant_name,
-        r.address AS restaurant_address
+        COALESCE(s.name, r.name) AS restaurant_name,
+        COALESCE(s.address, r.address) AS restaurant_address
        FROM orders o
        JOIN users u ON o.user_id = u.id
-       JOIN restaurants r ON o.restaurant_id = r.id
+       LEFT JOIN stores s ON o.store_id = s.id
+       LEFT JOIN restaurants r ON o.restaurant_id = r.id
        WHERE o.id = $1`,
     [orderId]
   );
@@ -75,7 +79,7 @@ async function getOrdersByUserId(userId, limit, offset) {
     `SELECT 
         o.id, o.status, o.total_amount, o.final_amount,
         o.delivery_address, o.created_at,
-        r.name AS restaurant_name,
+        COALESCE(s.name, r.name) AS restaurant_name,
 
         COALESCE(
           json_agg(
@@ -90,10 +94,11 @@ async function getOrdersByUserId(userId, limit, offset) {
         ) AS items
 
        FROM orders o
-       JOIN restaurants r ON o.restaurant_id = r.id
+       LEFT JOIN restaurants r ON o.restaurant_id = r.id
+       LEFT JOIN stores s ON o.store_id = s.id
        LEFT JOIN order_items oi ON o.id = oi.order_id
        WHERE o.user_id = $1
-       GROUP BY o.id, r.name
+       GROUP BY o.id, r.name, s.name
        ORDER BY o.created_at DESC, o.id DESC
        LIMIT $2 OFFSET $3`,
     [userId, limit, offset]

@@ -29,39 +29,20 @@ function Cart() {
       return;
     }
 
-    // Проверяем, есть ли restaurant_id у товаров
-    const restaurantId = cart[0]?.restaurant_id;
-    if (!restaurantId) {
-      setMessage(
-        "Ошибка: у товаров нет restaurant_id. Добавьте товары заново."
-      );
-      return;
-    }
-
-    // Проверяем, что все товары из одного ресторана
-    const allSameRestaurant = cart.every(
-      (item) => item.restaurant_id === restaurantId
-    );
-    if (!allSameRestaurant) {
-      setMessage("Ошибка: нельзя заказывать из разных ресторанов одновременно");
-      return;
-    }
-
     try {
       // ✅ Все обязательные поля, которые ждёт сервер!
       const orderData = {
-        restaurant_id: restaurantId,
         delivery_address: deliveryAddress.trim(),
         payment_method: "cash",
         customer_comment: customerComment.trim(),
         items: cart.map((item) => ({
-          menu_item_id: item.id,
+          product_id: item.id,
           quantity: item.quantity,
           special_instructions: "",
         })),
       };
 
-      const response = await api.post("/orders", orderData);
+      const response = await api.post("/orders/grocery", orderData);
 
       if (response.data.success) {
         clearCart();

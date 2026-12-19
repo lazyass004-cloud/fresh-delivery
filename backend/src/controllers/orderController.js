@@ -3,6 +3,7 @@ import courierModel from "../models/courierModel.js";
 import restaurantModel from "../models/restaurantModel.js";
 import userModel from "../models/userModel.js";
 import menuModel from "../models/menuModel.js";
+import groceryOrderModel from "../models/groceryOrderModel.js";
 import { canManageRestaurant } from "../utils/access.js";
 import {
   canTransition,
@@ -17,8 +18,11 @@ function getPagination(req, res) {
   const offset = (page - 1) * limit;
 
   if (
-    !Number.isSafeInteger(page) || page < 1 ||
-    !Number.isSafeInteger(limit) || limit < 1 || limit > 50 ||
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > 50 ||
     !Number.isSafeInteger(offset)
   ) {
     res.status(400).json({
@@ -561,11 +565,16 @@ async function cancelOrder(req, res) {
     });
   }
 
-  const order = await orderModel.updateOrderStatus(
-    req.params.id,
-    ORDER_STATUS.CANCELLED,
-    currentOrder.status
-  );
+  const order = currentOrder.store_id
+    ? await groceryOrderModel.cancelGroceryOrder(
+        req.params.id,
+        currentOrder.status
+      )
+    : await orderModel.updateOrderStatus(
+        req.params.id,
+        ORDER_STATUS.CANCELLED,
+        currentOrder.status
+      );
 
   if (!order) {
     return res.status(409).json({

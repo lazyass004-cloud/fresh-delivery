@@ -1,8 +1,12 @@
 import express from "express";
 import orderController from "../controllers/orderController.js";
+import groceryOrderController from "../controllers/groceryOrderController.js";
 import { auth, requireRole } from "../middleware/auth.js";
 import { validate, validateUuid } from "../middleware/validate.js";
-import { createOrderSchema } from "../schemas/orderSchemas.js";
+import {
+  createOrderSchema,
+  createGroceryOrderSchema,
+} from "../schemas/orderSchemas.js";
 
 const router = express.Router();
 
@@ -65,7 +69,13 @@ router.post(
   validateUuid("id"),
   orderController.cancelOrder
 );
-
+router.post(
+  "/grocery",
+  auth,
+  requireRole("customer"),
+  validate(createGroceryOrderSchema),
+  groceryOrderController.createGroceryOrder
+);
 // PATCH
 router.patch(
   "/:id/status",

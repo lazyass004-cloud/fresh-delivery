@@ -1,5 +1,6 @@
 import pool, { query } from "../config/database.js";
 import { AppError } from "../utils/AppError.js";
+import orderModel from "./orderModel.js";
 // ============================================================
 // СОЗДАНИЕ ЗАКАЗА (с транзакцией!)
 // ============================================================
@@ -112,9 +113,60 @@ async function createGroceryOrder(orderData) {
   }
 }
 
+async function cancelGroceryOrder(orderId, expectedStatus) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const orderResult = await client.query(
+      `UPDATE orders
+           SET status = $1, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND store_id IS NOT NULL
+           AND status = $3
+           AND status IN ('pending', 'confirmed', 'preparing', 'ready')
+           RETURNING *`,
+      ["cancelled", orderId, expectedStatus]
+    );
+
+    if (orderResult.rowCount === 0) {
+      throw new AppError(409, "Не подходящего для возврата заказа");
+    }
+    const storeId = orderResult.rows[0].store_id;
+    const itemResult = await client.query(
+      `SELECT product_id, quantity
+      FROM order_items
+      WHERE order_id = $1
+      `,
+      [orderId]
+    );
+    const cancelledItems = itemResult.rows;
+    for (const item of cancelledItems) {
+      const updateResult = await client.query(
+        `UPDATE inventory
+        SET quantity = quantity + $3
+        WHERE store_id = $1
+        AND product_id = $2
+        `,
+        [storeId, item.product_id, item.quantity]
+      );
+      if (updateResult.rowCount === 0) {
+        throw new Error("Не удалось вернуть остаток товара");
+      }
+    }
+    await client.query("COMMIT");
+    return orderResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 // ============================================================
 // МОДУЛЬНЫЙ ЭКСПОРТ
 // ============================================================
 export default {
   createGroceryOrder,
+  cancelGroceryOrder,
 };
