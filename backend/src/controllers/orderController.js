@@ -335,33 +335,39 @@ async function updateOrderStatus(req, res) {
       error: "Заказ не найден",
     });
   }
-
-  const restaurant = await restaurantModel.getRestaurantById(
-    currentOrder.restaurant_id
-  );
-  if (!restaurant) {
-    return res.status(404).json({
-      success: false,
-      error: "Ресторан не найден",
-    });
-  }
-
   const isAdmin = req.user.role === "admin";
+  if (currentOrder.store_id) {
+    if (!OWNER_ACCESSIBLE_STATUSES.includes(status) || !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Недостаточно прав для изменения статуса",
+      });
+    }
+  } else {
+    const restaurant = await restaurantModel.getRestaurantById(
+      currentOrder.restaurant_id
+    );
+    if (!restaurant) {
+      return res.status(404).json({
+        success: false,
+        error: "Ресторан не найден",
+      });
+    }
 
-  if (!(await canManageRestaurant(req.user, restaurant.id))) {
-    return res.status(403).json({
-      success: false,
-      error: "Недостаточно прав для изменения статуса заказа",
-    });
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
+      return res.status(403).json({
+        success: false,
+        error: "Недостаточно прав для изменения статуса заказа",
+      });
+    }
+
+    if (!OWNER_ACCESSIBLE_STATUSES.includes(status) && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Владелец ресторана не может установить этот статус",
+      });
+    }
   }
-
-  if (!OWNER_ACCESSIBLE_STATUSES.includes(status) && !isAdmin) {
-    return res.status(403).json({
-      success: false,
-      error: "Владелец ресторана не может установить этот статус",
-    });
-  }
-
   if (!canTransition(currentOrder.status, status)) {
     return res.status(400).json({
       success: false,
@@ -411,27 +417,38 @@ async function assignCourier(req, res) {
       error: 'Заказ должен быть в статусе "ready" для назначения курьера',
     });
   }
+  const isAdmin = req.user.role === "admin";
+  if (order.store_id) {
+    if (!isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: "Нет прав для назначения курьера",
+      });
+    }
+  } else {
+    // Получаем координаты ресторана
+    const restaurant = await restaurantModel.getRestaurantById(
+      order.restaurant_id
+    );
+    if (!restaurant) {
+      return res.status(404).json({
+        success: false,
+        error: "Ресторан не найден",
+      });
+    }
 
-  // Получаем координаты ресторана
-  const restaurant = await restaurantModel.getRestaurantById(
-    order.restaurant_id
-  );
-  if (!restaurant) {
-    return res.status(404).json({
-      success: false,
-      error: "Ресторан не найден",
-    });
+    if (!(await canManageRestaurant(req.user, restaurant.id))) {
+      return res.status(403).json({
+        success: false,
+        error: "Нет прав для назначения курьера",
+      });
+    }
   }
-  if (!(await canManageRestaurant(req.user, restaurant.id))) {
-    return res.status(403).json({
-      success: false,
-      error: "Нет прав для назначения курьера",
-    });
-  }
+
   // Находим ближайшего курьера
   const courier = await courierModel.findAvailableCourier(
-    restaurant.latitude,
-    restaurant.longitude
+    order.pickup_latitude,
+    order.pickup_longitude
   );
 
   if (!courier) {

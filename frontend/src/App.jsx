@@ -10,6 +10,7 @@ import Orders from "./pages/Orders";
 import ProtectedRoute from "./components/ProtectedRoute";
 import OwnerOrders from "./pages/OwnerOrders";
 import CourierOrders from "./pages/CourierOrders";
+import GroceryOrders from "./pages/GroceryOrders";
 
 function Nav() {
   const { user, logout } = useAuth();
@@ -30,8 +31,8 @@ function Nav() {
         {user ? (
           <>
             <Link to="/orders">Мои заказы</Link>
-            {(user.role === "restaurant_owner" || user.role === "admin") && (
-              <Link to="/owner/orders">Заказы ресторана</Link>
+            {user.role === "admin" && (
+              <Link to="/grocery/orders">Заказы магазина</Link>
             )}
             {user && user.role === "courier" && (
               <Link to="/courier/orders">Заказы курьера</Link>
@@ -64,6 +65,14 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/cart" element={<Cart />} />
+            <Route
+              path="/grocery/orders"
+              element={
+                <ProtectedRoute roles={["admin"]}>
+                  <GroceryOrders />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/orders"
               element={

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/api";
 import { statusLabels } from "../utils/orderStatus";
+import "./Orders.css";
 
 function CourierOrders() {
   const { user } = useAuth();
@@ -82,40 +83,53 @@ function CourierOrders() {
   }
 
   return (
-    <div className="container">
-      <h2>Мои доставки</h2>
+    <div className="container orders-page">
+      <h2 className="page-title">Мои доставки</h2>
 
       {orders.length === 0 ? (
         <p>Заказов пока нет</p>
       ) : (
         orders.map((order) => {
           return (
-            <div key={order.id} className="order-card">
-              <h3>Заказ #{order.id.slice(0, 8)}</h3>
-              <p>Статус: {statusLabels[order.status] || order.status}</p>
-              {order.status === "picked_up" && (
-                <button
-                  onClick={() => {
-                    handleStartDelivery(order.id);
-                  }}
-                >
-                  В пути
-                </button>
-              )}
-              {order.status === "delivering" && (
-                <button
-                  onClick={() => {
-                    handleCompleteDelivery(order.id);
-                  }}
-                >
-                  Доставлен
-                </button>
-              )}
-              <p>
-                Клиент: {order.client_name}, {order.client_phone}
-              </p>
-              <p>Адрес: {order.delivery_address}</p>
-              <p>Дата: {new Date(order.created_at).toLocaleString("ru-RU")}</p>
+            <div key={order.id} className="surface-card order-card">
+              <div className="order-card-header">
+                <h3>Заказ #{order.id.slice(0, 8)}</h3>
+                <p className="order-status" data-status={order.status}>
+                  Статус: {statusLabels[order.status] || order.status}
+                </p>
+              </div>
+              <div className="order-details">
+                <p>
+                  Клиент: {order.client_name}, {order.client_phone}
+                </p>
+                <p>Адрес доставки: {order.delivery_address}</p>
+                <p>Адрес получения: {order.pickup_address}</p>
+              </div>
+              <div className="order-card-footer">
+                <p>
+                  Дата: {new Date(order.created_at).toLocaleString("ru-RU")}
+                </p>
+                {order.status === "picked_up" && (
+                  <button
+                    className="order-action"
+                    onClick={() => {
+                      handleStartDelivery(order.id);
+                    }}
+                  >
+                    В пути
+                  </button>
+                )}
+                {order.status === "delivering" && (
+                  <button
+                    className="order-action"
+                    onClick={() => {
+                      handleCompleteDelivery(order.id);
+                    }}
+                  >
+                    Доставлен
+                  </button>
+                )}
+              </div>
             </div>
           );
         })

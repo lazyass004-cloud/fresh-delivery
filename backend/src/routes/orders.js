@@ -35,6 +35,12 @@ router.get(
   validateUuid("courierId"),
   orderController.getCourierOrders
 );
+router.get(
+  "/grocery",
+  auth,
+  requireRole("admin"),
+  groceryOrderController.getGroceryOrders
+);
 router.get("/:id", auth, validateUuid("id"), orderController.getOrderById);
 
 // POST

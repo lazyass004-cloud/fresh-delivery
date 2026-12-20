@@ -58,7 +58,9 @@ async function getOrderById(orderId) {
         u.full_name AS client_name,
         u.phone AS client_phone,
         COALESCE(s.name, r.name) AS restaurant_name,
-        COALESCE(s.address, r.address) AS restaurant_address
+        COALESCE(s.address, r.address) AS restaurant_address,
+        COALESCE(s.latitude, r.latitude) AS pickup_latitude,
+        COALESCE(s.longitude, r.longitude) AS pickup_longitude  
        FROM orders o
        JOIN users u ON o.user_id = u.id
        LEFT JOIN stores s ON o.store_id = s.id

@@ -40,11 +40,13 @@ async function getCourierActiveOrders(courierId) {
     `SELECT 
       o.id, o.status, o.delivery_address, 
       o.created_at, o.delivery_latitude, o.delivery_longitude,
-      r.name AS restaurant_name,
+      COALESCE(s.name, r.name) AS restaurant_name,
       u.full_name AS client_name,
-      u.phone AS client_phone
+      u.phone AS client_phone,
+      COALESCE(s.address, r.address) AS pickup_address
      FROM orders o
-     JOIN restaurants r ON o.restaurant_id = r.id
+     LEFT JOIN restaurants r ON o.restaurant_id = r.id
+     LEFT JOIN stores s ON o.store_id = s.id
      JOIN users u ON o.user_id = u.id
      WHERE o.courier_id = $1 
        AND o.status IN ('picked_up', 'delivering')

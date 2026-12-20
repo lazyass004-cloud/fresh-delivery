@@ -113,6 +113,47 @@ async function createGroceryOrder(orderData) {
   }
 }
 
+async function getGroceryOrders(limit, offset) {
+  const result = await query(
+    `SELECT 
+        o.id, o.status, o.total_amount, o.final_amount,
+        o.delivery_address, o.created_at, o.customer_comment,
+        u.full_name AS client_name,
+        u.phone AS client_phone,
+        
+         COALESCE(
+          json_agg(
+            json_build_object(
+              'item_name', oi.item_name,
+              'unit_price', oi.unit_price,
+              'quantity', oi.quantity,
+              'total_price', oi.total_price,
+              'package_label', oi.package_label
+            )
+          ) FILTER (WHERE oi.id IS NOT NULL), 
+           '[]'::json
+        ) AS items
+
+       FROM orders o
+       JOIN users u ON o.user_id = u.id
+       left JOIN order_items oi ON o.id = oi.order_id
+       WHERE o.store_id IS NOT NULL
+       GROUP BY o.id, u.full_name, u.phone
+       ORDER BY o.created_at DESC, o.id DESC
+       LIMIT $1 OFFSET $2`,
+    [limit, offset]
+  );
+  return result.rows;
+}
+
+async function countGroceryOrders() {
+  const result = await query(
+    `SELECT COUNT(*)::int AS total
+    FROM orders
+    WHERE store_id IS NOT NULL`
+  );
+  return result.rows[0].total;
+}
 async function cancelGroceryOrder(orderId, expectedStatus) {
   const client = await pool.connect();
 
@@ -169,4 +210,6 @@ async function cancelGroceryOrder(orderId, expectedStatus) {
 export default {
   createGroceryOrder,
   cancelGroceryOrder,
+  getGroceryOrders,
+  countGroceryOrders,
 };

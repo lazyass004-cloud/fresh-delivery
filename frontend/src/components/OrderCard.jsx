@@ -1,6 +1,11 @@
 import { statusLabels } from "../utils/orderStatus";
 
-export default function OrderCard({ order, restaurantName, showCustomer, actions }) {
+export default function OrderCard({
+  order,
+  restaurantName,
+  showCustomer,
+  actions,
+}) {
   return (
     <article className="surface-card order-card">
       <header className="order-card-header">
@@ -16,7 +21,8 @@ export default function OrderCard({ order, restaurantName, showCustomer, actions
       <div className="order-details">
         {showCustomer && (
           <p>
-            Клиент: {[order.client_name, order.client_phone].filter(Boolean).join(", ")}
+            Клиент:{" "}
+            {[order.client_name, order.client_phone].filter(Boolean).join(", ")}
           </p>
         )}
         <p>Адрес доставки: {order.delivery_address}</p>
@@ -32,7 +38,10 @@ export default function OrderCard({ order, restaurantName, showCustomer, actions
             <li key={`${order.id}-${index}`}>
               <span>
                 {item.item_name}
-                <small>{item.quantity} шт. × {Number(item.unit_price)} ₽</small>
+                {item.package_label && ` · ${item.package_label}`}
+                <small>
+                  {item.quantity} шт. × {Number(item.unit_price)} ₽
+                </small>
               </span>
               <strong>{Number(item.total_price)} ₽</strong>
             </li>
