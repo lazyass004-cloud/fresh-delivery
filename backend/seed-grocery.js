@@ -25,7 +25,7 @@ try {
     `INSERT INTO products (category_id, sku, name, package_label, price, image_url, is_active)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
-    [categoryId, "APPLE-500", "Яблоки", "500 г", 120, "/images/apple.jpg", true]
+    [categoryId, "APPLE-500", "Яблоки", "500 г", 120, "/images/apple-500.webp", true]
   );
 
   const productId = productResult.rows[0].id;

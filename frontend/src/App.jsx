@@ -1,6 +1,7 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
+
 import Home from "./pages/Home";
 import Restaurant from "./pages/Restaurant";
 import Login from "./pages/Login";
@@ -21,21 +22,24 @@ function Nav() {
   };
 
   return (
-    <nav>
+    <nav className="sidebar">
+      <div className="brand">
+        fresh<span>.</span>
+      </div>
       <div className="nav-left">
-        <Link to="/">Главная</Link>
-        <Link to="/cart">Корзина</Link>
+        <NavLink to="/" end>Главная</NavLink>
+        <NavLink to="/cart">Корзина</NavLink>
       </div>
 
       <div className="nav-right">
         {user ? (
           <>
-            <Link to="/orders">Мои заказы</Link>
+            <NavLink to="/orders">Мои заказы</NavLink>
             {user.role === "admin" && (
-              <Link to="/grocery/orders">Заказы магазина</Link>
+              <NavLink to="/grocery/orders">Заказы магазина</NavLink>
             )}
             {user && user.role === "courier" && (
-              <Link to="/courier/orders">Заказы курьера</Link>
+              <NavLink to="/courier/orders">Заказы курьера</NavLink>
             )}
             <span className="user-name">{user.full_name}</span>
             <button className="btn-danger" onClick={handleLogout}>
@@ -44,8 +48,8 @@ function Nav() {
           </>
         ) : (
           <>
-            <Link to="/login">Войти</Link>
-            <Link to="/register">Регистрация</Link>
+            <NavLink to="/login">Войти</NavLink>
+            <NavLink to="/register">Регистрация</NavLink>
           </>
         )}
       </div>
@@ -58,46 +62,50 @@ function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <Nav />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/restaurant/:id" element={<Restaurant />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/cart" element={<Cart />} />
-            <Route
-              path="/grocery/orders"
-              element={
-                <ProtectedRoute roles={["admin"]}>
-                  <GroceryOrders />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/orders"
-              element={
-                <ProtectedRoute>
-                  <Orders />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/owner/orders"
-              element={
-                <ProtectedRoute roles={["restaurant_owner", "admin"]}>
-                  <OwnerOrders />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/courier/orders"
-              element={
-                <ProtectedRoute roles={["courier"]}>
-                  <CourierOrders />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
+          <div className="app-shell">
+            <Nav />
+            <div className="app-content">
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/restaurant/:id" element={<Restaurant />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/cart" element={<Cart />} />
+                <Route
+                  path="/grocery/orders"
+                  element={
+                    <ProtectedRoute roles={["admin"]}>
+                      <GroceryOrders />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders"
+                  element={
+                    <ProtectedRoute>
+                      <Orders />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/owner/orders"
+                  element={
+                    <ProtectedRoute roles={["restaurant_owner", "admin"]}>
+                      <OwnerOrders />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/courier/orders"
+                  element={
+                    <ProtectedRoute roles={["courier"]}>
+                      <CourierOrders />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </div>
+          </div>
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

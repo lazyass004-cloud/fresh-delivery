@@ -1,30 +1,24 @@
 import { useEffect, useState } from "react";
 import api from "../api/api";
-import RestaurantCard from "../components/RestaurantCard";
 import ProductCard from "../components/ProductCard";
 
 function Home() {
-  const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
   const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
-  useEffect(() => {
-    const fetchRestaurants = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(`/restaurants?page=${page}&limit=8`);
-        setRestaurants(res.data.data);
-        setTotalPages(res.data.totalPages);
-      } catch (err) {
-        console.error("Ошибка загрузки ресторанов", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchRestaurants();
-  }, [page]);
+  const filteredProducts = products.filter(
+    (product) =>
+      product.name.toLowerCase().includes(search.toLowerCase().trim()) &&
+      (selectedCategory === null || product.category_id === selectedCategory)
+  );
+
+  const categories = [
+    ...new Map(
+      products.map((product) => [product.category_id, product.category_name])
+    ),
+  ];
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -33,6 +27,8 @@ function Home() {
         setProducts(res.data.data);
       } catch (err) {
         console.error("Ошибка загрузки товаров", err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchProducts();
@@ -42,34 +38,37 @@ function Home() {
 
   return (
     <div className="container">
-      <h1 className="page-title">Рестораны</h1>
-      <div className="restaurants-grid">
-        {restaurants.map((restaurant) => (
-          <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+      <input
+        className="catalog-search"
+        type="search"
+        placeholder="Найти продукты..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <h1 className="page-title">Товары</h1>
+      <div className="category-list">
+        <button
+          className={selectedCategory === null ? "active" : ""}
+          onClick={() => setSelectedCategory(null)}
+        >
+          Все товары
+        </button>
+
+        {categories.map(([id, name]) => (
+          <button
+            key={id}
+            className={selectedCategory === id ? "active" : ""}
+            onClick={() => setSelectedCategory(id)}
+          >
+            {name}
+          </button>
         ))}
       </div>
       <div className="products-grid">
-        {products.map((product) => (
+        {filteredProducts.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>
-      {totalPages > 1 && (
-        <div className="home-pagination">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Назад
-          </button>
-          <span>
-            {" "}
-            Страница {page} из {totalPages}{" "}
-          </span>
-          <button
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Вперёд
-          </button>
-        </div>
-      )}
     </div>
   );
 }
